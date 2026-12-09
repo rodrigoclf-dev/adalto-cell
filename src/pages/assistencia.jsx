@@ -911,20 +911,20 @@ export function Assistencia({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
         <Card className="card-glow border-border shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
               Em aberto
             </CardTitle>
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 bg-blue-500/10 text-blue-500">
               <Clock className="h-5 w-5" />
             </div>
           </CardHeader>
 
           <CardContent>
-            <p className="text-3xl font-bold dark:bg-gradient-to-r dark:from-blue-400 dark:to-violet-400 dark:bg-clip-text dark:text-transparent">
+            <p className="text-xl font-bold sm:text-3xl dark:bg-gradient-to-r dark:from-blue-400 dark:to-violet-400 dark:bg-clip-text dark:text-transparent">
               {emAberto}
             </p>
           </CardContent>
@@ -932,17 +932,17 @@ export function Assistencia({
 
         <Card className="card-glow border-border shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
               Prontos p/ retirada
             </CardTitle>
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 bg-emerald-500/10 text-emerald-500">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </CardHeader>
 
           <CardContent>
-            <p className="text-3xl font-bold dark:bg-gradient-to-r dark:from-emerald-400 dark:to-emerald-300 dark:bg-clip-text dark:text-transparent">
+            <p className="text-xl font-bold sm:text-3xl dark:bg-gradient-to-r dark:from-emerald-400 dark:to-emerald-300 dark:bg-clip-text dark:text-transparent">
               {prontosPRetirada}
             </p>
           </CardContent>
@@ -950,17 +950,17 @@ export function Assistencia({
 
         <Card className="card-glow border-border shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
               Faturamento em consertos
             </CardTitle>
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 bg-violet-500/10 text-violet-500">
               <Wallet className="h-5 w-5" />
             </div>
           </CardHeader>
 
           <CardContent>
-            <p className="text-3xl font-bold dark:bg-gradient-to-r dark:from-violet-400 dark:to-fuchsia-400 dark:bg-clip-text dark:text-transparent">
+            <p className="text-xl font-bold sm:text-3xl dark:bg-gradient-to-r dark:from-violet-400 dark:to-fuchsia-400 dark:bg-clip-text dark:text-transparent">
               R${" "}
               {faturamentoConsertos.toLocaleString(
                 "pt-BR"

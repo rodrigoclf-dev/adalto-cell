@@ -176,7 +176,7 @@ export function NotasPromissorias({ clientes, vendas, configLoja }) {
 
   return (
     <Card className="card-glow border-border shadow-md border-t-2 border-t-violet-500">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="flex items-center gap-2">
           <FileSignature className="h-4 w-4 text-violet-400" />
           <CardTitle className="text-base">Notas promissórias</CardTitle>
@@ -193,9 +193,9 @@ export function NotasPromissorias({ clientes, vendas, configLoja }) {
             {notas.map((nota) => (
               <div
                 key={nota.id}
-                className="flex items-center justify-between gap-3 py-2.5 border-t border-dashed border-border first:border-t-0"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 border-t border-dashed border-border first:border-t-0"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1 basis-44">
                   <p className="font-medium truncate">
                     {nota.nomeDevedor}
                     {nota.totalParcelas > 1 && (
@@ -212,8 +212,8 @@ export function NotasPromissorias({ clientes, vendas, configLoja }) {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono tabular-nums font-semibold">
+                <div className="flex flex-wrap items-center gap-2 shrink-0 max-sm:w-full max-sm:justify-end sm:gap-3">
+                  <span className="font-mono tabular-nums font-semibold max-sm:mr-auto">
                     R$ {nota.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                   </span>
                   <FormaPagamentoBadge formaPagamento={nota.formaPagamento} />

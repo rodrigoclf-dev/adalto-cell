@@ -145,12 +145,12 @@ function KpiCard({ icon: Icon, corIcone, label, valor, delta, corValor }) {
     <Card className="card-glow border-border shadow-md">
       <CardContent className="pt-5 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+          <span className="text-[0.7rem] font-medium uppercase leading-snug tracking-wide text-muted-foreground sm:text-xs">{label}</span>
           <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${corIcone}`}>
             <Icon className="h-4 w-4" />
           </div>
         </div>
-        <p className={`text-2xl font-bold font-mono tabular-nums ${corValor ?? ""}`}>R$ {formatarMoeda(valor)}</p>
+        <p className={`whitespace-nowrap text-[0.95rem] font-bold font-mono tabular-nums min-[400px]:text-lg sm:text-2xl ${corValor ?? ""}`}>R$ {formatarMoeda(valor)}</p>
         <DeltaBadge valor={delta} />
       </CardContent>
     </Card>
@@ -479,7 +479,7 @@ export function Relatorios({ vendas, setVendas, compras, setCompras, despesas, s
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           icon={Wallet}
           corIcone="bg-blue-500/15 text-blue-400"

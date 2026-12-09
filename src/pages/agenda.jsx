@@ -150,11 +150,11 @@ function LedgerDayRow({ dia, maxValor, onDeleteDespesa, onDeleteVenda }) {
     <>
       <div className="border-b border-border last:border-b-0">
         <div
-          className="grid grid-cols-[52px_1fr_56px_56px_20px] sm:grid-cols-[80px_1fr_90px_90px_24px] items-center gap-1.5 sm:gap-3 py-3 px-2 sm:px-4 cursor-pointer hover:bg-muted/30 transition-colors"
+          className="grid grid-cols-[40px_1fr_68px_68px_14px] sm:grid-cols-[80px_1fr_90px_90px_24px] items-center gap-1.5 sm:gap-3 py-3 px-2 sm:px-4 cursor-pointer hover:bg-muted/30 transition-colors"
           onClick={() => setExpandido((v) => !v)}
         >
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold font-mono leading-tight truncate">{formatarDia(dia.chave)}</p>
+            <p className="text-xs sm:text-sm font-semibold font-mono leading-tight truncate">{formatarDia(dia.chave).slice(0, 5)}<span className="hidden sm:inline">{formatarDia(dia.chave).slice(5)}</span></p>
             <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">{dia.vendas.length + dia.despesas.length} lanç.</p>
           </div>
 
@@ -174,15 +174,15 @@ function LedgerDayRow({ dia, maxValor, onDeleteDespesa, onDeleteVenda }) {
         </div>
 
         {expandido && (
-          <div className="px-2 sm:px-4 pb-4 pl-[58px] sm:pl-[92px] space-y-3">
+          <div className="px-3 sm:px-4 pb-4 sm:pl-[92px] space-y-3">
             {dia.vendas.length > 0 && (
               <div className="space-y-1">
                 <p className="text-[11px] font-medium text-emerald-400 uppercase tracking-wide flex items-center gap-1">
                   <ArrowUpRight className="h-3 w-3" /> Entradas
                 </p>
                 {dia.vendas.map((v) => (
-                  <div key={v.id} className="flex items-center justify-between text-sm font-mono">
-                    <span className="text-muted-foreground font-sans flex items-center gap-1">
+                  <div key={v.id} className="flex items-center justify-between gap-2 text-sm font-mono">
+                    <span className="min-w-0 truncate text-muted-foreground font-sans flex items-center gap-1">
                       {(ehVendaDeConserto(v) || ehVendaDeServico(v)) && <Wrench className="h-3 w-3 text-violet-400 shrink-0" />}
                       {ehVendaDeConserto(v) ? "Conserto" : ehVendaDeServico(v) ? "Mão de obra" : "Venda"} · {v.clienteNome}
                     </span>
@@ -459,9 +459,9 @@ export function Agenda({ vendas, setVendas, despesas, setDespesas, clientes, set
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
             <Wallet className="h-5 w-5" />
           </div>
           <div>
@@ -472,8 +472,8 @@ export function Agenda({ vendas, setVendas, despesas, setDespesas, clientes, set
         <DespesaFormDialog onAddDespesa={handleAddDespesa} />
       </div>
 
-      <div className="rounded-xl border border-violet-500/30 bg-gradient-to-r from-violet-500/10 via-violet-500/5 to-transparent p-5">
-        <div className="flex items-center gap-6 flex-wrap">
+      <div className="rounded-xl border border-violet-500/30 bg-gradient-to-r from-violet-500/10 via-violet-500/5 to-transparent p-4 sm:p-5">
+        <div className="flex items-center gap-4 flex-wrap sm:gap-6">
           <div>
             <p className="text-xs text-violet-400 font-medium uppercase tracking-wide">Saldo acumulado</p>
             <p className={`text-2xl font-bold font-mono tabular-nums ${saldoTotal >= 0 ? "dark:bg-gradient-to-r dark:from-violet-400 dark:to-fuchsia-400 dark:bg-clip-text dark:text-transparent" : "text-red-400"}`}>
@@ -481,32 +481,32 @@ export function Agenda({ vendas, setVendas, despesas, setDespesas, clientes, set
             </p>
           </div>
 
-          <div className="border-l border-violet-500/20 pl-6">
+          <div className="border-l border-violet-500/20 pl-4 sm:pl-6">
             <p className="text-xs text-emerald-400 font-medium uppercase tracking-wide">Lucro total</p>
             <p className={`text-2xl font-bold font-mono tabular-nums ${lucroTotal >= 0 ? "dark:bg-gradient-to-r dark:from-emerald-400 dark:to-emerald-300 dark:bg-clip-text dark:text-transparent" : "text-red-400"}`}>
               {custoVisivel ? `R$ ${formatarMoeda(lucroTotal)}` : "••••"}
             </p>
           </div>
 
-          <div className="flex-1 min-w-[160px] max-w-xs">
+          <div className="flex-1 min-w-[160px] max-sm:basis-full sm:max-w-xs">
             <p className="text-[11px] text-muted-foreground mb-1">Tendência do lucro diário</p>
             <TendenciaLucro dias={dias} />
           </div>
 
-          <div className="flex gap-6 ml-auto">
-            <div className="text-right">
+          <div className="grid w-full grid-cols-3 gap-2 sm:ml-auto sm:flex sm:w-auto sm:gap-6">
+            <div className="sm:text-right">
               <p className="text-xs text-muted-foreground">Entrou hoje</p>
-              <p className="text-lg font-semibold font-mono text-emerald-400">R$ {formatarMoeda(entrouHoje)}</p>
+              <p className="whitespace-nowrap text-sm font-semibold font-mono text-emerald-400 sm:text-lg">R$ {formatarMoeda(entrouHoje)}</p>
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="text-xs text-muted-foreground">Saiu hoje</p>
-              <p className="text-lg font-semibold font-mono text-red-400">
+              <p className="whitespace-nowrap text-sm font-semibold font-mono text-red-400 sm:text-lg">
                 {custoVisivel ? `R$ ${formatarMoeda(saiuHoje)}` : "••••"}
               </p>
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="text-xs text-muted-foreground">Lucro hoje</p>
-              <p className={`text-lg font-semibold font-mono ${lucroHoje >= 0 ? "text-violet-400" : "text-red-400"}`}>
+              <p className={`whitespace-nowrap text-sm font-semibold font-mono sm:text-lg ${lucroHoje >= 0 ? "text-violet-400" : "text-red-400"}`}>
                 {custoVisivel ? `R$ ${formatarMoeda(lucroHoje)}` : "••••"}
               </p>
             </div>
@@ -515,7 +515,7 @@ export function Agenda({ vendas, setVendas, despesas, setDespesas, clientes, set
       </div>
 
       <div className="rounded-xl border border-border overflow-hidden">
-        <div className="grid grid-cols-[52px_1fr_56px_56px_20px] sm:grid-cols-[80px_1fr_90px_90px_24px] gap-1.5 sm:gap-3 py-2 px-2 sm:px-4 text-[10px] sm:text-[11px] font-medium text-muted-foreground uppercase tracking-wide border-b border-border bg-muted/20">
+        <div className="grid grid-cols-[40px_1fr_68px_68px_14px] sm:grid-cols-[80px_1fr_90px_90px_24px] gap-1.5 sm:gap-3 py-2 px-2 sm:px-4 text-[10px] sm:text-[11px] font-medium text-muted-foreground uppercase tracking-wide border-b border-border bg-muted/20">
           <span>Data</span>
           <span className="hidden sm:flex items-center justify-between">
             <span className="text-red-400/70">Saída</span>

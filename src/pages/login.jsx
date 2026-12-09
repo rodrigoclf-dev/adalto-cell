@@ -99,7 +99,7 @@ export function Login() {
             <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
               {nomeLoja}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">Painel de gestão</p>
+            <p className="mt-1 text-sm text-muted-foreground">Oficina Tech</p>
           </div>
         </div>
 
@@ -190,6 +190,12 @@ export function Login() {
           <Link to="/cadastro" className="font-medium text-foreground transition-colors hover:underline">
             Criar empresa
           </Link>
+        </p>
+        <p className="mt-8 text-center text-[0.7rem] text-muted-foreground/70">
+          Oficina Tech · feito por{" "}
+          <a href="https://rodrigo-celestino-portfolio.vercel.app" target="_blank" rel="noreferrer" className="font-semibold text-muted-foreground transition-colors hover:text-foreground">
+            RC
+          </a>
         </p>
       </div>
     </div>

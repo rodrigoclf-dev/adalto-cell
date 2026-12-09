@@ -132,13 +132,13 @@ function StatCard({ icon: Icon, label, valor, colorClasses, glowShadow, gradient
   return (
     <Card className="card-glow border-border shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${colorClasses} ${glowShadow}`}>
+        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
+        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses} ${glowShadow}`}>
           <Icon className="h-5 w-5" />
         </div>
       </CardHeader>
       <CardContent>
-        <p className={`text-3xl font-bold ${gradientClasses}`}>{valor}</p>
+        <p className={`text-xl font-bold sm:text-3xl ${gradientClasses}`}>{valor}</p>
       </CardContent>
     </Card>
   )
@@ -346,7 +346,7 @@ export function Produtos({ produtos, setProdutos }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard
           icon={Boxes}
           label="Total de produtos"
@@ -392,8 +392,8 @@ export function Produtos({ produtos, setProdutos }) {
       <Card className="card-glow border-border shadow-md border-t-2 border-t-violet-500">
         <CardContent className="pt-6 space-y-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2 flex-wrap">
+            <div className="flex min-w-0 flex-col gap-2 max-sm:w-full">
+              <div className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap [&>button]:shrink-0">
                 <button onClick={() => setCategoriaAtiva("Todos")}>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all ${
@@ -464,7 +464,7 @@ export function Produtos({ produtos, setProdutos }) {
             </div>
           </div>
 
-          <Table>
+          <Table className="mobile-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Produto</TableHead>
@@ -480,28 +480,28 @@ export function Produtos({ produtos, setProdutos }) {
             <TableBody>
               {produtosFiltrados.map((produto) => (
                 <TableRow key={produto.id}>
-                  <TableCell className="font-medium">
+                  <TableCell data-label="Produto" className="font-medium">
                     {produto.nome}
                     {produto.modelo && (
                       <p className="text-xs text-muted-foreground font-normal mt-0.5">{produto.modelo}</p>
                     )}
                   </TableCell>
-                  <TableCell><CategoriaTag categoria={produto.categoria} /></TableCell>
-                  <TableCell>
+                  <TableCell data-label="Categoria"><CategoriaTag categoria={produto.categoria} /></TableCell>
+                  <TableCell data-label="Marca">
                     {produto.marca ? (
-                      <span className="text-sm text-slate-300">{produto.marca}</span>
+                      <span className="text-sm text-foreground/80">{produto.marca}</span>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell data-label="Custo" className="text-muted-foreground">
                     {custoVisivel ? `R$ ${produto.precoCusto.toLocaleString("pt-BR")}` : "••••"}
                   </TableCell>
-                  <TableCell>R$ {produto.preco.toLocaleString("pt-BR")}</TableCell>
-                  <TableCell className="text-violet-400 font-medium">
+                  <TableCell data-label="Preço">R$ {produto.preco.toLocaleString("pt-BR")}</TableCell>
+                  <TableCell data-label="Margem" className="text-violet-400 font-medium">
                     {custoVisivel ? `${calcularMargem(produto.preco, produto.precoCusto)}%` : "••••"}
                   </TableCell>
-                  <TableCell><EstoqueGauge estoque={produto.estoque} /></TableCell>
+                  <TableCell data-label="Estoque"><EstoqueGauge estoque={produto.estoque} /></TableCell>
                   <TableCell className="text-right space-x-1">
                     <ProductFormDialog
                       onEditProduct={handleEditProduct}

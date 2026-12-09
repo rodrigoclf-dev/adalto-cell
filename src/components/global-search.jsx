@@ -154,7 +154,7 @@ export function GlobalSearch() {
         onFocus={() => setAberto(true)}
         onKeyDown={aoTeclarNoCampo}
         aria-label="Busca global"
-        className="h-10 rounded-full border-border/50 bg-muted/50 pl-9 pr-9 w-full transition-colors duration-150 hover:bg-muted focus-visible:bg-card focus-visible:border-input"
+        className="h-10 rounded-full border-border/50 bg-muted/50 pl-9 pr-3 sm:pr-9 w-full transition-colors duration-150 hover:bg-muted focus-visible:bg-card focus-visible:border-input"
       />
       {carregando ? (
         <Loader2 className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-muted-foreground" />

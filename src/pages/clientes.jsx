@@ -178,7 +178,7 @@ function ClientRow({ cliente, maxCompras, analise, onEdit, onDelete, onOpenHisto
   return (
     <>
       <div
-        className="flex items-center gap-4 py-3.5 px-2 rounded-lg hover:bg-muted/40 transition-colors cursor-pointer"
+        className="flex items-start gap-3 py-3.5 px-1 rounded-lg hover:bg-muted/40 transition-colors cursor-pointer sm:items-center sm:gap-4 sm:px-2"
         onClick={() => onOpenHistorico(cliente)}
       >
         <LoyaltyRing pct={pct} cor={tier.cor}>
@@ -191,7 +191,7 @@ function ClientRow({ cliente, maxCompras, analise, onEdit, onDelete, onOpenHisto
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-semibold leading-tight truncate">{cliente.nome}</p>
+            <p className="font-semibold leading-tight truncate max-sm:w-full">{cliente.nome}</p>
             <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${tier.bg} ${tier.text} ${tier.border}`}>
               {tier.label}
             </span>
@@ -218,8 +218,8 @@ function ClientRow({ cliente, maxCompras, analise, onEdit, onDelete, onOpenHisto
         </div>
 
         <div className="text-right shrink-0">
-          <p className="text-xs text-muted-foreground">Total comprado</p>
-          <p className="font-bold">R$ {cliente.totalCompras.toLocaleString("pt-BR")}</p>
+          <p className="hidden text-xs text-muted-foreground sm:block">Total comprado</p>
+          <p className="text-sm font-bold sm:text-base">R$ {cliente.totalCompras.toLocaleString("pt-BR")}</p>
         </div>
 
         {mostrarReconquista && (
@@ -440,7 +440,7 @@ export function Clientes({ clientes, setClientes, vendas: vendasMemoria = [] }) 
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Clientes</h1>
           <p className="text-sm text-muted-foreground">Gerencie sua base de clientes</p>

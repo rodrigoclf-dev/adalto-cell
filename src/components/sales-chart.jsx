@@ -32,7 +32,7 @@ export function SalesChart({ data }) {
       </div>
       <div className="mt-4 h-52 w-full sm:h-60">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
             <defs>
               <linearGradient id="colorVendas" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--signal)" stopOpacity={0.45} />
@@ -52,7 +52,8 @@ export function SalesChart({ data }) {
               fontSize={12}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(v) => `R$${v / 1000}k`}
+              width={38}
+              tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : `${v}`)}
             />
             <Tooltip content={<CustomTooltip />} cursor={{ stroke: "var(--border)", strokeWidth: 1 }} />
             <Area

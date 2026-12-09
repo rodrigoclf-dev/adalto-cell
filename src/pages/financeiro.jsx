@@ -42,13 +42,13 @@ function StatCard({ icon: Icon, label, valor, colorClasses }) {
   return (
     <Card className="card-glow border-border shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${colorClasses}`}>
+        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
+        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses}`}>
           <Icon className="h-5 w-5" />
         </div>
       </CardHeader>
       <CardContent>
-        <p className="text-3xl font-bold">{valor}</p>
+        <p className="text-xl font-bold sm:text-3xl">{valor}</p>
       </CardContent>
     </Card>
   )
@@ -165,7 +165,7 @@ export function Financeiro() {
         {podeCriar && <LancamentoFormDialog onCriar={handleCriar} />}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard icon={ArrowDownCircle} label="Total a pagar" valor={formatarMoeda(resumo.totalAPagar)} colorClasses="bg-red-500/10 text-red-400" />
         <StatCard icon={ArrowUpCircle} label="Total a receber" valor={formatarMoeda(resumo.totalAReceber)} colorClasses="bg-emerald-500/10 text-emerald-400" />
         <StatCard icon={CircleCheck} label="Pago/recebido" valor={formatarMoeda(resumo.totalPago)} colorClasses="bg-sky-500/10 text-sky-400" />

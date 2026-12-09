@@ -266,7 +266,7 @@ function FornecedorRow({ fornecedor, itens, badge, onDelete }) {
   return (
     <div className="border-b border-border last:border-b-0">
       <div
-        className={`flex items-center gap-4 py-4 pl-3 cursor-pointer hover:bg-muted/30 -mx-2 px-2 rounded-lg border-l-4 ${tema.faixa} transition-colors`}
+        className={`flex items-center gap-3 py-4 pl-3 cursor-pointer sm:gap-4 hover:bg-muted/30 -mx-2 px-2 rounded-lg border-l-4 ${tema.faixa} transition-colors`}
         onClick={() => setAberto((v) => !v)}
       >
         <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-2 font-bold text-sm ${tema.avatar}`}>
@@ -284,15 +284,15 @@ function FornecedorRow({ fornecedor, itens, badge, onDelete }) {
         </div>
 
         <div className="text-right shrink-0">
-          <p className="text-xs text-muted-foreground">Total comprado</p>
-          <p className={`font-mono tabular-nums font-bold text-lg ${tema.valor}`}>R$ {total.toLocaleString("pt-BR")}</p>
+          <p className="hidden text-xs text-muted-foreground sm:block">Total comprado</p>
+          <p className={`font-mono tabular-nums font-bold sm:text-lg ${tema.valor}`}>R$ {total.toLocaleString("pt-BR")}</p>
         </div>
 
         <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${aberto ? "rotate-180" : ""}`} />
       </div>
 
       {aberto && (
-        <div className="pl-[60px] pr-2 pb-3">
+        <div className="pl-2 pr-2 pb-3 sm:pl-[60px]">
           {itens.map((compra) => (
             <CompraItem key={compra.id} compra={compra} onDelete={onDelete} tema={tema} />
           ))}
@@ -654,8 +654,8 @@ export function Compras({ produtos, setProdutos, compras, setCompras, despesas, 
       </div>
 
       <div className="rounded-xl border border-border bg-card p-4 space-y-1">
-        <div className="flex items-center justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-52">
             <h2 className="font-semibold flex items-center gap-2">
               <Receipt className="h-4 w-4 text-amber-400" />
               Despesas da loja

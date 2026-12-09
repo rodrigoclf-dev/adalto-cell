@@ -515,7 +515,7 @@ main.app-inset { background-color: transparent; }
   .sales-entry-items { display: none; }
   .sales-entry-value { min-width: 4.5rem; font-size: .85rem; }
   .sales-page-header > div:last-child { width: 100%; }
-  .sales-page-header > div:last-child > * { flex: 1; }
+  .sales-page-header > div:last-child > * { flex: 1 1 auto; }
   .sales-new-sale { min-width: 0; }
 }
 
@@ -656,4 +656,71 @@ html.leve *, html.leve *::before, html.leve *::after {
 html.leve .loja-fundo { display: none !important; }
 html.leve .lg-glass, html.leve .app-topbar, html.leve .dash-hero-actions, html.leve .glass-panel, html.leve .card-glow {
   background-color: color-mix(in srgb, var(--card) 96%, var(--app-base));
+}
+
+/* ============================================================
+   Celular — ajustes de layout (dez/2026)
+   ============================================================ */
+@media (max-width: 639px) {
+  /* Tabelas viram cartões compactos: o 1º campo é o título e o resto
+     fica em duas colunas (rótulo em cima, valor embaixo), em vez de
+     uma linha por campo — a lista fica bem mais curta. */
+  .financeiro-table tr,
+  .mobile-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem .9rem;
+    padding: .85rem 0;
+  }
+  .financeiro-table td,
+  .mobile-table td {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: .1rem;
+    padding: 0;
+    text-align: left;
+    min-width: 0;
+  }
+  .financeiro-table td::before,
+  .mobile-table td::before { font-size: .62rem; }
+  .financeiro-table td:first-child,
+  .mobile-table td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+    font-size: .95rem;
+  }
+  .financeiro-table td:first-child::before,
+  .mobile-table td:first-child::before { content: none; }
+  .financeiro-table td:last-child:not(:first-child),
+  .mobile-table td:last-child:not(:first-child) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .35rem;
+  }
+  .financeiro-table td:last-child:not(:first-child)::before,
+  .mobile-table td:last-child:not(:first-child)::before { content: none; }
+  .financeiro-table td[colspan],
+  .mobile-table td[colspan] { grid-column: 1 / -1; align-items: center; }
+
+  /* Início: os atalhos (Nova venda / Nova OS) ficavam cortados no fim do
+     card. No celular eles viram uma barra normal dentro do card. */
+  .dash-hero-dots { gap: .5rem 1.25rem; margin-top: 1.1rem; }
+  .dash-hero-actions {
+    transform: none;
+    margin: 1.25rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    padding: .5rem;
+  }
+  .dash-hero-actions a {
+    justify-content: center;
+    padding: .6rem .5rem;
+    border-radius: .9rem;
+    background: color-mix(in srgb, var(--signal) 7%, transparent);
+    opacity: 1;
+  }
 }

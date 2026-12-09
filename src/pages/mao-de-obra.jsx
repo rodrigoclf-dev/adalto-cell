@@ -42,13 +42,13 @@ function StatCard({ icon: Icon, label, valor, colorClasses, glowShadow, gradient
   return (
     <Card className="card-glow border-border shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${colorClasses} ${glowShadow}`}>
+        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
+        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses} ${glowShadow}`}>
           <Icon className="h-5 w-5" />
         </div>
       </CardHeader>
       <CardContent>
-        <p className={`text-3xl font-bold ${gradientClasses}`}>{valor}</p>
+        <p className={`text-xl font-bold sm:text-3xl ${gradientClasses}`}>{valor}</p>
       </CardContent>
     </Card>
   )
@@ -273,9 +273,9 @@ export function MaoDeObra() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 dark:shadow-[0_0_20px_-2px_rgba(139,92,246,0.45)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 dark:shadow-[0_0_20px_-2px_rgba(139,92,246,0.45)]">
             <Hammer className="h-5 w-5" />
           </div>
           <div>
@@ -286,7 +286,7 @@ export function MaoDeObra() {
         <ServicoFormDialog onAddServico={handleAddServico} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3">
         <StatCard
           icon={Hammer}
           label="Serviços cadastrados"

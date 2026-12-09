@@ -143,9 +143,9 @@ export function PlataformaAdmin() {
     if (excluindo || !empresaExclusao) return
 
     // Proteção adicional: impede excluir a empresa que o SuperAdmin
-    // está acessando neste momento (precisa voltar ao Painel RodrisDev).
+    // está acessando neste momento (precisa voltar ao Painel RC).
     if (emAcessoSuperAdmin && empresaId === empresaExclusao.id) {
-      alert("Você está acessando esta empresa. Volte ao Painel RodrisDev antes de excluí-la.")
+      alert("Você está acessando esta empresa. Volte ao Painel RC antes de excluí-la.")
       setModalExclusao(false)
       return
     }
@@ -187,7 +187,7 @@ export function PlataformaAdmin() {
               <ShieldCheck className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight">RodrisDev</h1>
+              <h1 className="text-lg font-bold tracking-tight">Oficina Tech</h1>
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Plataforma Admin</p>
             </div>
           </div>
@@ -402,7 +402,7 @@ export function PlataformaAdmin() {
                               disabled={processandoAcao || (emAcessoSuperAdmin && empresaId === empresa.id)}
                               title={
                                 emAcessoSuperAdmin && empresaId === empresa.id
-                                  ? "Você está acessando esta empresa — volte ao Painel RodrisDev"
+                                  ? "Você está acessando esta empresa — volte ao Painel RC"
                                   : "Excluir permanentemente"
                               }
                             >

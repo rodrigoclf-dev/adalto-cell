@@ -148,8 +148,11 @@ export function AppSidebar() {
             )}
           </div>
           </span>
-          <span className="truncate font-display text-[1.02rem] font-medium tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden">
-            {nomeLoja}
+          <span className="min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
+            <span className="block truncate font-display text-[1.02rem] font-medium tracking-tight text-sidebar-foreground">
+              {nomeLoja}
+            </span>
+            <span className="block truncate text-[0.7rem] text-muted-foreground">Oficina Tech</span>
           </span>
         </div>
       </SidebarHeader>
@@ -165,7 +168,7 @@ export function AppSidebar() {
                     className={itemClass + " font-semibold text-primary hover:bg-primary/10 hover:text-primary"}
                   >
                     {encerrandoAcesso ? <RefreshCcw className="animate-spin" /> : <ArrowLeft />}
-                    <span>Painel RodrisDev</span>
+                    <span>Painel RC</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
