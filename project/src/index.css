@@ -1,0 +1,198 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: hsl(220 24% 93%);
+  --foreground: hsl(222 44% 9%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 44% 9%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 44% 9%);
+  --primary: hsl(221 83% 53%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(220 22% 90%);
+  --secondary-foreground: hsl(222 35% 16%);
+  --muted: hsl(220 22% 90%);
+  --muted-foreground: hsl(220 12% 40%);
+  --accent: hsl(221 83% 95%);
+  --accent-foreground: hsl(221 83% 40%);
+  --destructive: hsl(350 78% 52%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --border: hsl(220 18% 84%);
+  --input: hsl(220 18% 84%);
+  --ring: hsl(221 83% 53%);
+  --radius: 0.75rem;
+
+  --signal: hsl(191 91% 42%);
+  --signal-2: hsl(221 83% 53%);
+  --success: hsl(158 64% 38%);
+
+  --sidebar: hsl(224 40% 10%);
+  --sidebar-foreground: hsl(220 18% 82%);
+  --sidebar-primary: hsl(221 83% 53%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(224 32% 16%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(224 28% 18%);
+  --sidebar-ring: hsl(221 83% 53%);
+}
+
+.dark {
+  --background: hsl(224 42% 4.5%);
+  --foreground: hsl(220 22% 95%);
+  --card: hsl(224 32% 7%);
+  --card-foreground: hsl(220 22% 95%);
+  --popover: hsl(224 34% 7%);
+  --popover-foreground: hsl(220 22% 95%);
+  --primary: hsl(221 90% 62%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(222 24% 12%);
+  --secondary-foreground: hsl(220 20% 92%);
+  --muted: hsl(222 24% 11%);
+  --muted-foreground: hsl(220 13% 60%);
+  --accent: hsl(221 55% 16%);
+  --accent-foreground: hsl(210 90% 82%);
+  --destructive: hsl(350 82% 62%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --border: hsl(222 22% 15%);
+  --input: hsl(222 22% 15%);
+  --ring: hsl(221 90% 62%);
+
+  --signal: hsl(191 95% 50%);
+  --signal-2: hsl(221 90% 62%);
+  --success: hsl(158 64% 46%);
+
+  --sidebar: hsl(224 46% 4%);
+  --sidebar-foreground: hsl(220 16% 74%);
+  --sidebar-primary: hsl(221 90% 62%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(221 45% 14%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(224 26% 11%);
+  --sidebar-ring: hsl(221 90% 62%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-signal-2: var(--signal-2);
+  --color-success: var(--success);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+html {
+  overflow-x: hidden;
+}
+
+body {
+  @apply bg-background text-foreground;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(circle at 10% -5%, hsl(221 85% 40% / 0.20), transparent 42%),
+    radial-gradient(circle at 100% 15%, hsl(191 95% 40% / 0.12), transparent 40%),
+    radial-gradient(circle at 85% 100%, hsl(221 80% 35% / 0.14), transparent 45%);
+  background-attachment: fixed;
+}
+
+/* Signature motif: a thin "signal trace" gradient line across the top edge
+   of key surfaces (cards, sidebar, hero panels) — evoking the antenna/
+   connectivity language of a phone shop (bars filling, signal locking on). */
+.trace-line { position: relative; }
+.trace-line::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--signal) 20%, var(--signal-2) 55%, transparent 85%);
+  opacity: 0.65;
+}
+
+.card-glow { transition: box-shadow 200ms ease, transform 200ms ease; }
+.dark .card-glow { box-shadow: 0 0 0 1px hsl(222 22% 15%), 0 14px 36px -18px hsl(221 85% 45% / 0.4); }
+.dark .card-glow:hover { box-shadow: 0 0 0 1px hsl(222 24% 22%), 0 18px 44px -16px hsl(221 85% 50% / 0.5); }
+
+.glass-panel {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.text-gradient-signal {
+  background-image: linear-gradient(90deg, var(--signal), var(--signal-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Signal-bars mark: 4 ascending bars, used as the brand glyph and as a
+   lightweight "loading/live" indicator elsewhere in the app. */
+.signal-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.signal-bars > span {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.9;
+}
+.signal-bars > span:nth-child(1) { height: 35%; }
+.signal-bars > span:nth-child(2) { height: 58%; }
+.signal-bars > span:nth-child(3) { height: 80%; }
+.signal-bars > span:nth-child(4) { height: 100%; }
+
+::selection { background: hsl(221 90% 62% / 0.35); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(222 22% 20%); border-radius: 999px; }
+.dark ::-webkit-scrollbar-thumb { background: hsl(222 22% 18%); }
+::-webkit-scrollbar-thumb:hover { background: hsl(221 40% 35%); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

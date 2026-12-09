@@ -1,0 +1,362 @@
+/* ============================================================
+   /design-preview — laboratório visual isolado.
+   Tudo vive dentro de `.dp-lab`: nenhuma variável ou classe escapa
+   para o resto do app. Reaproveita a fonte já carregada globalmente
+   em src/index.css (Inter) — aqui ela é usada sozinha, com tracking
+   refinado, no lugar da dupla Inter/Space Grotesk do conceito anterior.
+
+   DIREÇÃO: sensação "Apple" — acabamento, clareza, hierarquia,
+   espaçamento generoso, profundidade sutil via luz e sombra (nunca
+   gradiente pesado ou glass exagerado), movimento fluido e discreto.
+   ============================================================ */
+
+.dp-lab {
+  /* ---- tokens estruturais: não mudam entre paletas ---- */
+  --dp-radius-sm: 10px;
+  --dp-radius-md: 14px;
+  --dp-radius-lg: 20px;
+  --dp-radius-xl: 26px;
+  --dp-radius-pill: 999px;
+
+  --dp-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dp-dur-fast: 150ms;
+  --dp-dur: 260ms;
+  --dp-dur-slow: 420ms;
+
+  --dp-text-on-accent: hsl(0 0% 100%);
+
+  /* ---- sombras: derivam de --dp-shadow-tint, definido por paleta,
+     para acompanhar a temperatura de cada família (quente/fria) em
+     vez de usar sempre o mesmo preto-âmbar ---- */
+  --dp-shadow-xs: 0 1px 2px hsl(var(--dp-shadow-tint) / 0.07);
+  --dp-shadow-sm: 0 1px 3px hsl(var(--dp-shadow-tint) / 0.07), 0 6px 16px -6px hsl(var(--dp-shadow-tint) / 0.13);
+  --dp-shadow-md: 0 4px 10px -4px hsl(var(--dp-shadow-tint) / 0.13), 0 18px 36px -16px hsl(var(--dp-shadow-tint) / 0.22);
+  --dp-shadow-lg: 0 12px 24px -8px hsl(var(--dp-shadow-tint) / 0.16), 0 30px 60px -20px hsl(var(--dp-shadow-tint) / 0.27);
+
+  background: var(--dp-canvas);
+  color: var(--dp-text);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+/* ============================================================
+   PALETAS — três famílias neutras sofisticadas, cada uma isolada
+   sob [data-dp-palette]. Estrutura, componentes, espaçamento e
+   tipografia são exatamente os mesmos; só os tokens de cor mudam.
+   "a" é o padrão caso o atributo não esteja presente.
+   ============================================================ */
+
+/* ---- A · Neutra sofisticada — greige equilibrado, contraste
+   mais alto que a versão anterior, acento grafite-azulado discreto.
+   Referência de sensação: papel/pedra clara, nunca cinza de sistema. ---- */
+.dp-lab,
+.dp-lab[data-dp-palette="a"] {
+  --dp-canvas: hsl(36 9% 87%);
+  --dp-canvas-2: hsl(36 8% 82%);
+  --dp-surface: hsl(36 16% 96%);
+  --dp-surface-2: hsl(36 12% 92%);
+  --dp-surface-3: hsl(36 10% 88%);
+  --dp-border: hsl(36 9% 74%);
+  --dp-border-soft: hsl(36 10% 81%);
+
+  --dp-text: hsl(30 12% 8%);
+  --dp-text-muted: hsl(30 6% 32%);
+  --dp-text-faint: hsl(30 5% 48%);
+
+  --dp-signal: hsl(223 62% 45%);      /* marca / ações primárias — azul-grafite confiante, não "system blue" */
+  --dp-signal-2: hsl(258 46% 52%);
+  --dp-money: hsl(152 46% 30%);
+  --dp-stock: hsl(26 74% 42%);
+  --dp-people: hsl(258 34% 48%);
+  --dp-alert: hsl(6 72% 46%);
+
+  --dp-shadow-tint: 30 18% 6%;
+}
+
+/* ---- B · Neutra quente sofisticada — areia, papel cru, terracota.
+   Acento em terracota queimada em vez de azul: personalidade sem
+   depender do "azul de sistema". ---- */
+.dp-lab[data-dp-palette="b"] {
+  --dp-canvas: hsl(30 20% 86%);
+  --dp-canvas-2: hsl(28 18% 80%);
+  --dp-surface: hsl(33 32% 96%);
+  --dp-surface-2: hsl(31 24% 91%);
+  --dp-surface-3: hsl(29 20% 87%);
+  --dp-border: hsl(28 17% 72%);
+  --dp-border-soft: hsl(29 18% 80%);
+
+  --dp-text: hsl(22 26% 10%);
+  --dp-text-muted: hsl(22 13% 33%);
+  --dp-text-faint: hsl(22 10% 49%);
+
+  --dp-signal: hsl(18 72% 45%);       /* terracota / âmbar queimado */
+  --dp-signal-2: hsl(35 68% 48%);
+  --dp-money: hsl(140 38% 31%);
+  --dp-stock: hsl(36 76% 43%);
+  --dp-people: hsl(350 42% 48%);
+  --dp-alert: hsl(6 68% 45%);
+
+  --dp-shadow-tint: 22 26% 6%;
+}
+
+/* ---- C · Neutra fria sofisticada — pedra/grafite azulado, contido
+   (não é "tudo azul" — o frio vive só no cinza de base; o acento é
+   índigo profundo usado com parcimônia, com um contraponto quente
+   em --dp-stock para não ficar monocromático). ---- */
+.dp-lab[data-dp-palette="c"] {
+  --dp-canvas: hsl(212 12% 86%);
+  --dp-canvas-2: hsl(212 11% 80%);
+  --dp-surface: hsl(210 18% 96%);
+  --dp-surface-2: hsl(210 14% 92%);
+  --dp-surface-3: hsl(210 11% 88%);
+  --dp-border: hsl(212 11% 73%);
+  --dp-border-soft: hsl(211 12% 80%);
+
+  --dp-text: hsl(216 24% 9%);
+  --dp-text-muted: hsl(215 11% 33%);
+  --dp-text-faint: hsl(215 9% 49%);
+
+  --dp-signal: hsl(233 52% 46%);      /* índigo profundo */
+  --dp-signal-2: hsl(206 60% 46%);
+  --dp-money: hsl(167 40% 29%);
+  --dp-stock: hsl(28 62% 42%);        /* contraponto quente proposital */
+  --dp-people: hsl(261 38% 50%);
+  --dp-alert: hsl(357 64% 46%);
+
+  --dp-shadow-tint: 214 22% 6%;
+}
+
+.dp-lab, .dp-lab * { box-sizing: border-box; }
+
+/* uma única família tipográfica — hierarquia por peso, tamanho e
+   tracking, não por trocar de fonte */
+.dp-lab .dp-display {
+  font-family: 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.dp-lab .dp-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+/* campo de fundo: profundidade quase imperceptível, luz e não neon —
+   segue o acento de cada paleta via color-mix, em vez de um azul fixo */
+.dp-lab .dp-field {
+  background-image:
+    radial-gradient(circle at 12% -10%, color-mix(in srgb, var(--dp-signal) 6%, transparent), transparent 42%),
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--dp-signal-2) 5%, transparent), transparent 40%),
+    radial-gradient(circle at 60% 105%, color-mix(in srgb, var(--dp-money) 4%, transparent), transparent 45%);
+  background-attachment: fixed;
+}
+
+/* ---- rail (sidebar): cartão flutuante integrado, não uma barra colada ---- */
+.dp-lab .dp-rail {
+  background: var(--dp-surface);
+  border: 1px solid var(--dp-border-soft);
+  border-radius: var(--dp-radius-xl);
+  box-shadow: var(--dp-shadow-md);
+  transition: width var(--dp-dur-slow) var(--dp-ease), box-shadow var(--dp-dur) var(--dp-ease);
+}
+
+.dp-lab .dp-rail-item {
+  position: relative;
+  color: var(--dp-text-muted);
+  transition: background var(--dp-dur-fast) var(--dp-ease), color var(--dp-dur-fast) var(--dp-ease), transform var(--dp-dur-fast) var(--dp-ease);
+}
+.dp-lab .dp-rail-item:hover { background: var(--dp-surface-3); }
+.dp-lab .dp-rail-item:active { transform: scale(0.985); }
+.dp-lab .dp-rail-item[data-active="true"] {
+  background: color-mix(in srgb, var(--dp-accent, var(--dp-signal)) 11%, var(--dp-surface));
+  color: var(--dp-text);
+}
+
+.dp-lab .dp-rail-dot {
+  width: 5px; height: 5px; border-radius: 999px;
+  background: var(--dp-accent, var(--dp-signal));
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--dp-dur) var(--dp-ease), transform var(--dp-dur) var(--dp-ease);
+}
+.dp-lab .dp-rail-item[data-active="true"] .dp-rail-dot { opacity: 1; transform: scale(1); }
+
+.dp-lab .dp-rail-label {
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity var(--dp-dur-fast) var(--dp-ease), max-width var(--dp-dur-slow) var(--dp-ease);
+}
+.dp-lab .dp-rail[data-expanded="true"] .dp-rail-label {
+  opacity: 1;
+  max-width: 160px;
+  transition: opacity var(--dp-dur-slow) var(--dp-ease) 60ms, max-width var(--dp-dur-slow) var(--dp-ease);
+}
+
+/* glifo da marca: quatro barras, metáfora de sinal — redesenhada em
+   tom neutro com o acento só na ponta, discreta sobre fundo claro */
+.dp-lab .dp-mark {
+  display: inline-flex; align-items: flex-end; gap: 3px; height: 16px;
+}
+.dp-lab .dp-mark > span {
+  width: 4px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--dp-signal), var(--dp-signal-2));
+  animation: dp-mark-pulse 2.4s var(--dp-ease) infinite;
+}
+.dp-lab .dp-mark > span:nth-child(1) { height: 35%; animation-delay: 0ms; }
+.dp-lab .dp-mark > span:nth-child(2) { height: 60%; animation-delay: 120ms; }
+.dp-lab .dp-mark > span:nth-child(3) { height: 82%; animation-delay: 240ms; }
+.dp-lab .dp-mark > span:nth-child(4) { height: 100%; animation-delay: 360ms; }
+@keyframes dp-mark-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* ---- superfícies genéricas ---- */
+.dp-lab .dp-card {
+  background: var(--dp-surface);
+  border: 1px solid var(--dp-border-soft);
+  border-radius: var(--dp-radius-lg);
+  box-shadow: var(--dp-shadow-sm);
+  transition: border-color var(--dp-dur) var(--dp-ease), transform var(--dp-dur) var(--dp-ease), box-shadow var(--dp-dur) var(--dp-ease);
+}
+.dp-lab .dp-card-hover:hover {
+  border-color: var(--dp-border);
+  transform: translateY(-2px);
+  box-shadow: var(--dp-shadow-md);
+}
+
+.dp-lab .dp-focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--dp-surface), 0 0 0 4.5px color-mix(in srgb, var(--dp-accent, var(--dp-signal)) 55%, transparent);
+}
+
+/* ---- botões: pill, peso por hierarquia de cor e não por tamanho ---- */
+.dp-lab .dp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: var(--dp-radius-pill);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: background var(--dp-dur-fast) var(--dp-ease), color var(--dp-dur-fast) var(--dp-ease), transform var(--dp-dur-fast) var(--dp-ease), box-shadow var(--dp-dur-fast) var(--dp-ease), border-color var(--dp-dur-fast) var(--dp-ease), filter var(--dp-dur-fast) var(--dp-ease);
+}
+.dp-lab .dp-btn:active { transform: scale(0.965); }
+.dp-lab .dp-btn:disabled { opacity: 0.45; pointer-events: none; }
+
+.dp-lab .dp-btn-primary {
+  background: var(--dp-signal);
+  color: var(--dp-text-on-accent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--dp-signal) 55%, black 30%),
+    0 10px 20px -10px color-mix(in srgb, var(--dp-signal) 65%, transparent);
+}
+.dp-lab .dp-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--dp-signal) 58%, black 32%),
+    0 14px 26px -10px color-mix(in srgb, var(--dp-signal) 75%, transparent);
+}
+
+.dp-lab .dp-btn-secondary {
+  background: var(--dp-surface-3);
+  color: var(--dp-text);
+}
+.dp-lab .dp-btn-secondary:hover { background: var(--dp-border-soft); }
+
+.dp-lab .dp-btn-ghost {
+  background: transparent;
+  color: var(--dp-text-muted);
+}
+.dp-lab .dp-btn-ghost:hover { background: var(--dp-surface-3); color: var(--dp-text); }
+
+.dp-lab .dp-btn-danger {
+  background: color-mix(in srgb, var(--dp-alert) 12%, var(--dp-surface));
+  color: var(--dp-alert);
+}
+.dp-lab .dp-btn-danger:hover { background: color-mix(in srgb, var(--dp-alert) 18%, var(--dp-surface)); }
+
+/* ---- inputs ---- */
+.dp-lab .dp-input {
+  background: var(--dp-surface-3);
+  border: 1px solid transparent;
+  border-radius: var(--dp-radius-md);
+  color: var(--dp-text);
+  transition: border-color var(--dp-dur-fast) var(--dp-ease), box-shadow var(--dp-dur-fast) var(--dp-ease), background var(--dp-dur-fast) var(--dp-ease);
+}
+.dp-lab .dp-input::placeholder { color: var(--dp-text-faint); }
+.dp-lab .dp-input:hover { background: var(--dp-border-soft); }
+.dp-lab .dp-input:focus {
+  outline: none;
+  background: var(--dp-surface);
+  border-color: var(--dp-signal);
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--dp-signal) 16%, transparent);
+}
+
+/* ---- badges ---- */
+.dp-lab .dp-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px;
+  font-size: 12px; font-weight: 500;
+  border: 1px solid transparent;
+}
+
+/* ---- switch de módulo (tabs internas do laboratório) — pill com
+   indicador deslizante, não sublinhado ---- */
+.dp-lab .dp-labtab {
+  position: relative;
+  color: var(--dp-text-muted);
+  transition: color var(--dp-dur-fast) var(--dp-ease);
+}
+.dp-lab .dp-labtab[data-active="true"] { color: var(--dp-text); }
+.dp-lab .dp-labtab-indicator {
+  transition: transform var(--dp-dur-slow) var(--dp-ease), width var(--dp-dur-slow) var(--dp-ease);
+}
+
+/* ---- entrada suave: uma sequência orquestrada, não um fade por item ---- */
+@keyframes dp-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dp-lab .dp-enter { animation: dp-rise-in var(--dp-dur-slow) var(--dp-ease) both; }
+
+/* ---- loading ---- */
+@keyframes dp-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.dp-lab .dp-skeleton {
+  background: linear-gradient(90deg, var(--dp-surface-3) 25%, var(--dp-border-soft) 37%, var(--dp-surface-3) 63%);
+  background-size: 400% 100%;
+  animation: dp-shimmer 1.8s ease infinite;
+  border-radius: var(--dp-radius-sm);
+}
+
+@keyframes dp-spin { to { transform: rotate(360deg); } }
+.dp-lab .dp-spinner { animation: dp-spin 0.8s linear infinite; }
+
+.dp-lab .dp-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.dp-lab .dp-scroll::-webkit-scrollbar-track { background: transparent; }
+.dp-lab .dp-scroll::-webkit-scrollbar-thumb { background: var(--dp-border); border-radius: 999px; }
+
+/* ---- swatches de elevação/superfície (galeria) ---- */
+.dp-lab .dp-swatch {
+  border-radius: var(--dp-radius-md);
+  border: 1px solid var(--dp-border-soft);
+  transition: transform var(--dp-dur) var(--dp-ease);
+}
+
+/* ---- anéis de progresso, no espírito Apple Fitness — só a métafora,
+   sem copiar o produto ---- */
+.dp-lab .dp-ring {
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.dp-lab .dp-ring circle {
+  transition: stroke-dashoffset 900ms var(--dp-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-lab * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,659 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   IDENTIDADE VISUAL — "Aurora" (substitui completamente a
+   tentativa anterior "Ember"). Base clara e neutra, quase sem
+   cor própria; violeta/azul aparecem só como acento controlado,
+   nunca dominando a tela. Formas grandes e uniformemente
+   arredondadas (nada de cantos mistos), glass claro e sutil
+   (transparência + blur + luz, nunca escurecendo nada),
+   tipografia única sem serifa. Sensação: SaaS premium de 2026,
+   silencioso e confiante — não "tema colorido".
+   ============================================================ */
+:root {
+  --background: hsl(220 22% 97%);
+  --foreground: hsl(224 24% 14%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(224 24% 14%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(224 24% 14%);
+  --primary: hsl(230 72% 58%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(222 24% 93%);
+  --secondary-foreground: hsl(224 24% 14%);
+  --muted: hsl(220 22% 95%);
+  --muted-foreground: hsl(222 12% 42%);
+  --accent: color-mix(in srgb, hsl(230 72% 58%) 8%, hsl(0 0% 100%));
+  --accent-foreground: hsl(230 60% 42%);
+  --destructive: hsl(4 68% 52%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --border: hsl(222 18% 89%);
+  --input: hsl(222 18% 90%);
+  --ring: hsl(230 72% 58%);
+  --radius: 1.25rem;
+
+  --signal: hsl(230 72% 58%);        /* azul-violeta — acento único, usado com moderação */
+  --signal-2: hsl(258 62% 62%);      /* violeta — par do acento em gradientes pontuais */
+  --success: hsl(160 55% 34%);       /* verde — dinheiro */
+  --stock: hsl(190 55% 38%);         /* ciano petróleo — estoque */
+  --people: hsl(280 40% 52%);        /* violeta — pessoas */
+
+  --sidebar: hsl(0 0% 100%);
+  --sidebar-foreground: hsl(224 22% 20%);
+  --sidebar-primary: hsl(230 72% 58%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: color-mix(in srgb, hsl(230 72% 58%) 7%, hsl(0 0% 100%));
+  --sidebar-accent-foreground: hsl(224 22% 20%);
+  --sidebar-border: hsl(222 18% 91%);
+  --sidebar-ring: hsl(230 72% 58%);
+
+  --shadow-color: 224 30% 30%;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  --background: hsl(222 48% 9%);
+  --foreground: hsl(220 22% 95%);
+  --card: hsl(222 40% 13%);
+  --card-foreground: hsl(220 22% 95%);
+  --popover: hsl(226 25% 11%);
+  --popover-foreground: hsl(220 22% 95%);
+  --primary: hsl(228 82% 68%);
+  --primary-foreground: hsl(226 30% 10%);
+  --secondary: hsl(224 20% 16%);
+  --secondary-foreground: hsl(220 20% 92%);
+  --muted: hsl(224 18% 15%);
+  --muted-foreground: hsl(220 12% 65%);
+  --accent: hsl(230 40% 20%);
+  --accent-foreground: hsl(228 80% 84%);
+  --destructive: hsl(6 78% 62%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --border: hsl(224 18% 18%);
+  --input: hsl(224 18% 18%);
+  --ring: hsl(228 82% 68%);
+
+  --signal: hsl(228 82% 68%);
+  --signal-2: hsl(258 70% 72%);
+  --success: hsl(158 55% 48%);
+  --stock: hsl(190 65% 55%);
+  --people: hsl(280 55% 70%);
+
+  --sidebar: hsl(222 46% 10%);
+  --sidebar-foreground: hsl(220 16% 80%);
+  --sidebar-primary: hsl(228 82% 68%);
+  --sidebar-primary-foreground: hsl(226 30% 10%);
+  --sidebar-accent: hsl(230 35% 17%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(224 18% 16%);
+  --sidebar-ring: hsl(228 82% 68%);
+
+  --shadow-color: 226 40% 2%;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-signal-2: var(--signal-2);
+  --color-success: var(--success);
+  --color-stock: var(--stock);
+  --color-people: var(--people);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 8px);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ============================================================
+   FUNDAÇÃO OPACA — o fundo pertence ao site, nunca ao desktop.
+   html/body/#root sempre com cor sólida; o glass (translucidez +
+   blur) vive nas superfícies, por cima deste fundo.
+   ============================================================ */
+:root { --app-base: hsl(220 22% 97%); color-scheme: light; }
+.dark { --app-base: hsl(222 52% 7%); color-scheme: dark; }
+
+html {
+  overflow-x: hidden;
+  min-height: 100%;
+  background-color: var(--app-base);
+}
+
+body {
+  @apply text-foreground;
+  min-height: 100vh;
+  font-family: 'Manrope', system-ui, sans-serif;
+  overflow-x: hidden;
+  max-width: 100vw;
+  background-color: var(--app-base);
+}
+
+/* o próprio #root carrega base opaca + gradientes sutis (sem pseudo-elemento
+   por trás, que ficaria escondido atrás de um #root opaco) */
+#root {
+  min-height: 100vh;
+  isolation: isolate;
+  background-color: var(--app-base);
+  background-image:
+    radial-gradient(ellipse 55% 45% at 10% -8%, color-mix(in srgb, var(--signal) 5%, transparent), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 105% 5%, color-mix(in srgb, var(--people) 4%, transparent), transparent 52%),
+    radial-gradient(ellipse 55% 45% at 50% 112%, color-mix(in srgb, var(--success) 3%, transparent), transparent 58%);
+  background-attachment: fixed;
+}
+
+.dark #root {
+  background-image:
+    radial-gradient(ellipse 60% 50% at 8% -6%, hsl(218 85% 48% / 0.30), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 100% 6%, hsl(232 70% 50% / 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 45% at 50% 115%, hsl(212 80% 40% / 0.20), transparent 60%),
+    linear-gradient(180deg, hsl(222 50% 9%) 0%, hsl(224 54% 6%) 100%);
+}
+
+/* uma única família tipográfica, sem serifa — hierarquia por peso,
+   tamanho e tracking, nunca por trocar de fonte */
+.font-display {
+  font-family: 'Manrope', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- assinatura: luz suave num canto, nunca um contorno duro ---------- */
+.trace-line { position: relative; isolation: isolate; }
+.trace-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse 45% 65% at 100% 0%, color-mix(in srgb, var(--signal) 7%, transparent), transparent 70%);
+  opacity: 0.9;
+}
+.dark .trace-line::before { background: radial-gradient(ellipse 45% 65% at 100% 0%, color-mix(in srgb, var(--signal) 12%, transparent), transparent 70%); }
+
+.card-glow { transition: box-shadow 220ms var(--ease-out), transform 220ms var(--ease-out); }
+.dark .card-glow { box-shadow: 0 0 0 1px hsl(224 18% 17%), 0 16px 38px -18px hsl(228 60% 30% / 0.35); }
+.dark .card-glow:hover { box-shadow: 0 0 0 1px hsl(224 20% 24%), 0 20px 46px -16px hsl(228 65% 40% / 0.45); }
+
+.app-inset { min-width: 0; }
+/* o fundo opaco já vem do #root; assim o gradiente do site aparece sob os cards glass */
+main.app-inset { background-color: transparent; }
+.app-topbar {
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, white 55%, transparent) inset, 0 16px 32px -26px hsl(var(--shadow-color) / 0.22);
+}
+.dark .app-topbar { background: color-mix(in srgb, var(--card) 58%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, white 4%, transparent) inset, 0 16px 32px -24px hsl(var(--shadow-color) / 0.6); }
+.app-sidebar [data-sidebar="sidebar"] {
+  box-shadow: 0 20px 44px -32px hsl(var(--shadow-color) / 0.28);
+}
+.dark .app-sidebar [data-sidebar="sidebar"] { box-shadow: 0 20px 44px -30px hsl(var(--shadow-color) / 0.7); }
+
+/* Dialog-scoped classes — mantidos, apenas re-tonalizados via tokens */
+.sales-dialog-header { padding-bottom: .75rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent); }
+.sales-form-section { padding: .1rem 0; }
+.sales-combobox-trigger:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent); outline: none; }
+.sales-combobox-menu { box-shadow: 0 18px 38px -20px hsl(var(--shadow-color) / 0.22); }
+.sales-product-line { padding: .35rem; border-radius: .9rem; transition: background-color 150ms var(--ease-out); }
+.sales-product-line:focus-within { background: color-mix(in srgb, var(--signal) 5%, transparent); }
+.sales-checkout-summary { border-radius: 1.1rem; padding: 1rem; background: color-mix(in srgb, var(--signal) 5%, var(--card)); }
+.sales-dialog-footer { padding-top: .25rem; }
+
+@media (max-width: 767px) {
+  .sales-product-line { align-items: flex-start; flex-wrap: wrap; }
+  .sales-product-line > :first-child { width: 100%; flex-basis: 100%; }
+}
+
+/* ============================================================
+   AURORA GLASS — Dashboard e Vendas. Painéis claros, translúcidos,
+   com sombra quase invisível e radius grande e uniforme — nunca
+   um retângulo comum, mas também nunca um efeito chamativo.
+   ============================================================ */
+
+.lg-canvas { max-width: 1600px; margin-inline: auto; }
+
+/* superfície principal — vidro claro, sutil */
+.lg-glass {
+  position: relative;
+  border-radius: 1.75rem;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 60%, transparent) inset,
+    0 30px 60px -36px hsl(var(--shadow-color) / 0.18);
+}
+.dark .lg-glass {
+  border-color: color-mix(in srgb, var(--signal) 14%, var(--border));
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 6%, transparent) inset,
+    0 30px 70px -30px hsl(var(--shadow-color) / 0.75);
+}
+
+/* superfície sólida discreta */
+.lg-solid {
+  border-radius: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--card) 98%, transparent);
+  box-shadow: 0 20px 44px -34px hsl(var(--shadow-color) / 0.16);
+}
+.dark .lg-solid { box-shadow: 0 20px 44px -32px hsl(var(--shadow-color) / 0.6); }
+
+.lg-eyebrow { color: var(--signal); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.lg-date { text-transform: capitalize; }
+
+/* ---------- linha hero: painel principal + satélites ---------- */
+.dash-hero-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+.dash-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.75rem, 3vw, 3rem) clamp(1.75rem, 3vw, 3rem) 1.5rem;
+  isolation: isolate;
+}
+.dash-hero::after {
+  content: "";
+  position: absolute;
+  inset: -45% -15% auto auto;
+  width: 55%;
+  height: 95%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--signal-2) 14%, transparent), transparent 70%);
+  z-index: -1;
+  filter: blur(12px);
+}
+.dark .dash-hero::after { background: radial-gradient(circle, hsl(258 70% 55% / .18), transparent 70%); }
+.dash-hero-kicker { color: var(--signal); font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.dash-hero-status { border: 1px solid color-mix(in srgb, var(--signal) 20%, var(--border)); border-radius: 999px; background: color-mix(in srgb, var(--signal) 7%, transparent); color: var(--signal); font-size: .68rem; font-weight: 600; padding: .3rem .65rem; }
+.dash-hero-figure { font-size: clamp(2.5rem, 5vw, 4rem); line-height: .95; letter-spacing: -0.03em; font-weight: 800; }
+.dash-hero-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 1.75rem; margin-top: 1.75rem; }
+.dash-hero-dot { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; }
+.dash-hero-dot i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; display: inline-block; }
+
+.dash-hero-actions {
+  margin: 1.75rem -.25rem -1.75rem;
+  padding: .9rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 22px 40px -28px hsl(var(--shadow-color) / 0.2);
+  transform: translateY(50%);
+}
+.dark .dash-hero-actions { background: color-mix(in srgb, var(--card) 76%, transparent); border-color: hsl(224 25% 90% / .08); box-shadow: 0 22px 40px -24px hsl(var(--shadow-color) / 0.6); }
+.dash-hero-actions a { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; color: var(--foreground); opacity: .8; transition: opacity 180ms var(--ease-out), color 180ms var(--ease-out); }
+.dash-hero-actions a:hover { opacity: 1; color: var(--signal); }
+
+.dash-side { display: flex; flex-direction: column; gap: 1.25rem; }
+.dash-orb { position: relative; padding: 1.4rem 1.6rem; overflow: hidden; border-radius: 1.5rem; }
+.dash-orb::after {
+  content: "";
+  position: absolute;
+  right: -18%;
+  top: -30%;
+  width: 55%;
+  height: 140%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--success) 14%, transparent), transparent 70%);
+  z-index: -1;
+}
+.dash-attention { padding: 1.4rem 1.6rem 1.2rem; flex: 1; border-radius: 1.5rem; }
+.dash-attention-title { font-size: .7rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.dash-attention-row { transition: background-color 180ms var(--ease-out), padding-inline 180ms var(--ease-out); border-radius: 1rem; }
+.dash-attention-row:hover { background: color-mix(in srgb, var(--accent) 65%, transparent); padding-inline: .5rem; margin-inline: -.5rem; }
+
+.dash-rail { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem; }
+.dash-rail-item {
+  flex: 1 1 12rem;
+  min-width: 12rem;
+  padding: 1.15rem 1.4rem;
+  border-radius: 1.5rem;
+}
+.dash-rail-item--lg { flex-grow: 1.8; }
+.dash-rail-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 90%, transparent); overflow: hidden; }
+.dash-rail-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--signal), var(--signal-2)); transition: width 750ms var(--ease-spring); }
+
+.dash-insights { display: grid; grid-template-columns: minmax(0, 1.5fr) 1px minmax(15rem, 1fr); align-items: stretch; }
+.dash-insights-chart { padding: 1.5rem 0 1.5rem 1.85rem; min-width: 0; }
+.dash-insights-divider { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--border) 90%, transparent) 20%, color-mix(in srgb, var(--border) 90%, transparent) 80%, transparent); }
+.dash-insights-activity { padding: 1.5rem 1.85rem 1.5rem 1.5rem; min-width: 0; }
+.dash-insights-activity-title { display: flex; align-items: center; gap: .45rem; font-size: .85rem; font-weight: 650; }
+.dash-activity-row { transition: background-color 180ms var(--ease-out), padding-inline 180ms var(--ease-out); border-radius: .9rem; }
+.dash-activity-row:hover { background: color-mix(in srgb, var(--accent) 65%, transparent); padding-inline: .5rem; margin-inline: -.5rem; }
+
+@media (max-width: 1279px) {
+  .dash-hero-row { grid-template-columns: 1fr; }
+  .dash-insights { grid-template-columns: 1fr; }
+  .dash-insights-divider { display: none; }
+  .dash-insights-chart { padding: 1.5rem 1.85rem 1rem; }
+  .dash-insights-activity { padding: 0 1.85rem 1.5rem; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); margin-top: .5rem; padding-top: 1.25rem; }
+}
+@media (max-width: 639px) {
+  .app-main { padding: 1rem 0.875rem 5.5rem; }
+  .app-topbar { height: 3.5rem; margin: .5rem .5rem 0; padding-inline: .75rem; }
+  [data-slot="table-container"] { -webkit-overflow-scrolling: touch; }
+
+  /* Financeiro deixa de ser uma planilha comprimida e cada lançamento vira
+     um cartão de leitura vertical. No desktop a tabela continua igual. */
+  .financeiro-table thead,
+  .mobile-table thead { display: none; }
+  .financeiro-table,
+  .financeiro-table tbody,
+  .financeiro-table tr,
+  .financeiro-table td,
+  .mobile-table,
+  .mobile-table tbody,
+  .mobile-table tr,
+  .mobile-table td { display: block; width: 100%; }
+  .financeiro-table tr,
+  .mobile-table tr { padding: .7rem 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent); }
+  .financeiro-table tr:last-child,
+  .mobile-table tr:last-child { border-bottom: 0; }
+  .financeiro-table td,
+  .mobile-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .35rem 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .financeiro-table td::before,
+  .mobile-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--muted-foreground);
+    font-size: .72rem;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .financeiro-table td[colspan],
+  .mobile-table td[colspan] { display: block; padding-block: 1.5rem; text-align: center; }
+  .financeiro-table td[colspan]::before,
+  .mobile-table td[colspan]::before { content: none; }
+  .lg-date { width: 100%; font-size: .8125rem; }
+  .dash-hero { padding: 1.4rem 1.4rem 1.3rem; }
+  .dash-hero-figure { font-size: 2.35rem; }
+  .dash-hero-actions { margin-inline: -.1rem; transform: translateY(35%); padding: .75rem 1rem; gap: .4rem .9rem; border-radius: 1.25rem; }
+}
+
+/* ============================================================
+   Vendas — mesmo vidro claro; ledger limpo, sem grade pesada.
+   ============================================================ */
+.sales-new-sale { min-width: 8.6rem; }
+
+/* painel de resumo: faturamento domina à esquerda, lucro/ticket médio
+   flutuam como satélites à direita, na mesma superfície de vidro */
+.sales-summary-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) 1px minmax(14rem, 1fr);
+  align-items: center;
+  gap: 0;
+  padding: 1.9rem clamp(1.5rem, 3vw, 2.5rem);
+}
+.sales-summary-hero-block { min-width: 0; padding-right: clamp(1.25rem, 3vw, 2.5rem); }
+.sales-summary-hero {
+  margin-top: .35rem;
+  line-height: .95;
+  letter-spacing: -0.03em;
+  font-size: clamp(2.15rem, 4vw, 3.15rem);
+  font-weight: 800;
+}
+.sales-summary-underline {
+  display: block;
+  margin-top: .85rem;
+  height: 3px;
+  width: 2.5rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--signal), var(--signal-2));
+  opacity: .55;
+}
+.sales-summary-divider {
+  align-self: stretch;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--border) 85%, transparent) 20%, color-mix(in srgb, var(--border) 85%, transparent) 80%, transparent);
+}
+.sales-summary-satellites {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding-left: clamp(1.25rem, 3vw, 2.5rem);
+}
+.sales-summary-metric {
+  min-width: 0;
+  border-radius: 1.1rem;
+  padding: .4rem .6rem;
+  margin-inline: -.6rem;
+  transition: background-color 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+.sales-summary-metric:hover {
+  background: color-mix(in srgb, var(--signal) 5%, transparent);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 767px) {
+  .sales-summary-panel { grid-template-columns: 1fr; gap: 1.25rem; padding: 1.6rem 1.5rem; }
+  .sales-summary-hero-block { padding-right: 0; }
+  .sales-summary-divider { display: none; height: 1px; }
+  .sales-summary-satellites { flex-direction: row; gap: 1.5rem; padding-left: 0; padding-top: 1.1rem; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+}
+
+.sales-filterbar { border-radius: 1.5rem; }
+
+.sales-ledger { display: flex; flex-direction: column; }
+.sales-day-group { padding-block: .25rem; }
+.sales-day-group:first-child { padding-top: .75rem; }
+.sales-day-group:last-child { padding-bottom: .75rem; }
+.sales-day-group + .sales-day-group { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); margin-top: .25rem; }
+.sales-day-header { padding-block: 1rem .5rem; }
+
+/* linha de venda — compacta, sem grade de planilha: um único flex row onde
+   cliente é o elemento dominante e tudo mais cede espaço a ele. */
+.sales-entry { border-radius: .9rem; transition: background-color 200ms var(--ease-out), padding-inline 200ms var(--ease-out), margin-inline 200ms var(--ease-out); }
+.sales-entry:hover { background: color-mix(in srgb, var(--signal) 4%, transparent); padding-inline: .65rem; margin-inline: -.65rem; }
+.sales-entry-main { padding-block: .55rem; }
+.sales-entry-time { width: 2.75rem; }
+.sales-entry-items { display: inline; }
+
+.sales-entry-meta { width: 7.25rem; justify-content: flex-end; }
+.sales-payment-badge { display: inline-flex; width: max-content; max-width: 6rem; align-items: center; overflow: hidden; border-radius: 999px; padding: .2rem .55rem; font-size: .68rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--signal) 8%, transparent); color: var(--signal); }
+.sales-status-dot { display: inline-block; height: .4rem; width: .4rem; border-radius: 999px; background: var(--success); box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 18%, transparent); }
+.sales-entry-value { min-width: 5.5rem; text-align: right; }
+
+.sales-entry-details { margin-left: 2.75rem; padding-right: .25rem; padding-top: .1rem; }
+.sales-entry-details > div { border-radius: .5rem; padding: .22rem .4rem; }
+.sales-entry-details > div:hover { background: color-mix(in srgb, var(--signal) 5%, transparent); }
+
+@media (max-width: 479px) {
+  .sales-entry-items { display: none; }
+  .sales-entry-value { min-width: 4.5rem; font-size: .85rem; }
+  .sales-page-header > div:last-child { width: 100%; }
+  .sales-page-header > div:last-child > * { flex: 1; }
+  .sales-new-sale { min-width: 0; }
+}
+
+.glass-panel {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.text-gradient-signal {
+  background-image: linear-gradient(90deg, var(--signal), var(--signal-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Marca: dois círculos sobrepostos — glifo próprio, discreto */
+.brand-orb { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 15px; height: 15px; }
+.brand-orb::before, .brand-orb::after { content: ""; position: absolute; border-radius: 50%; }
+.brand-orb::before { width: 100%; height: 100%; background: color-mix(in srgb, white 55%, transparent); top: 0; left: 0; }
+.brand-orb::after { width: 60%; height: 60%; background: color-mix(in srgb, white 92%, transparent); bottom: 0; right: 0; }
+
+button, a, [role="button"], [role="menuitem"], [role="tab"] {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+}
+
+::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.dark ::-webkit-scrollbar-thumb { background: hsl(224 18% 22%); }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ring) 40%, var(--border)); }
+.dark ::-webkit-scrollbar-thumb:hover { background: hsl(228 45% 38%); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================
+   BUSCA GLOBAL (topbar) — command palette liquid glass, bem
+   contido: nunca ocupa a tela inteira, só o espaço abaixo do campo.
+   ============================================================ */
+.global-search-panel {
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 55%, transparent) inset,
+    0 24px 48px -28px hsl(var(--shadow-color) / 0.28);
+}
+.dark .global-search-panel {
+  border-color: color-mix(in srgb, var(--signal) 14%, var(--border));
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 6%, transparent) inset,
+    0 24px 56px -24px hsl(var(--shadow-color) / 0.7);
+}
+.global-search-highlight {
+  background: color-mix(in srgb, var(--signal) 22%, transparent);
+  color: inherit;
+  border-radius: .2rem;
+  padding-inline: .05rem;
+}
+.global-search-scroll::-webkit-scrollbar { width: 6px; }
+
+/* Fallback: sem backdrop-filter, as superfícies glass ficam mais densas
+   para continuarem bonitas e legíveis sobre o fundo do próprio site. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-glass, .app-topbar, .dash-hero-actions, .glass-panel { background-color: color-mix(in srgb, var(--card) 94%, var(--app-base)); }
+}
+
+/* ============================================================
+   FUNDO ANIMADO DA LOJA + NATAL (components/fundo-loja.jsx)
+   Celulares e acessórios em traço fino flutuando atrás do vidro.
+   Natal (1/12 a 6/1): neve, luzinhas, gorro e enfeites.
+   ============================================================ */
+.loja-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* atrás das telas, na frente do fundo do #root */
+  pointer-events: none;
+  overflow: hidden;
+}
+.loja-flutua {
+  position: absolute;
+  color: var(--signal);
+  opacity: 0.14;
+  animation: loja-flutuar var(--dur, 24s) ease-in-out infinite alternate;
+  animation-delay: var(--atraso, 0s);
+}
+.dark .loja-flutua { opacity: 0.17; color: hsl(218 90% 70%); }
+.loja-flutua.loja-enfeite { opacity: 0.28; }
+.dark .loja-flutua.loja-enfeite { opacity: 0.3; }
+@keyframes loja-flutuar {
+  from { transform: translate3d(0, 0, 0) rotate(var(--r0, -6deg)); }
+  to { transform: translate3d(var(--dx, 20px), var(--dy, -40px), 0) rotate(var(--r1, 8deg)); }
+}
+.loja-floco {
+  position: absolute;
+  top: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--signal) 45%, white);
+  animation: loja-neve var(--dur, 20s) linear infinite;
+  animation-delay: var(--atraso, 0s);
+}
+.dark .loja-floco { background: hsl(210 60% 96%); }
+@keyframes loja-neve {
+  from { transform: translate3d(0, -5vh, 0); }
+  to { transform: translate3d(var(--dx, 30px), 105vh, 0); }
+}
+.loja-luz {
+  animation: loja-piscar 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+}
+@keyframes loja-piscar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; filter: none; }
+}
+.loja-gorro { transform-origin: 30% 90%; animation: loja-balancar 4s ease-in-out infinite; }
+@keyframes loja-balancar {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(-8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loja-fundo { display: none; }
+}
+
+
+/* ===== MODO LEVE (PC fraco): sem vidro desfocado e sem fundo animado ===== */
+html.leve *, html.leve *::before, html.leve *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.leve .loja-fundo { display: none !important; }
+html.leve .lg-glass, html.leve .app-topbar, html.leve .dash-hero-actions, html.leve .glass-panel, html.leve .card-glow {
+  background-color: color-mix(in srgb, var(--card) 96%, var(--app-base));
+}

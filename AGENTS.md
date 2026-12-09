@@ -1,0 +1,15 @@
+# REGRAS DO PROJETO
+- Preserve todas as funcionalidades existentes.
+- NÃO modificar nenhuma integração do Mercado Pago.
+- NÃO alterar as Edge Functions do Mercado Pago.
+- Não remover funcionalidades sem autorização.
+- Não criar tabelas, funções, migrations ou componentes duplicados.
+- Não alterar RLS sem necessidade.
+- Respeitar o isolamento por empresa_id.
+- Fazer alterações pequenas e objetivas.
+- Não fazer alterações destrutivas.
+- Não instalar dependências sem necessidade.
+- Antes de alterar código, analisar a implementação existente.
+- Ao terminar, executar npm run build.
+- Se o build apresentar erros, corrigir antes de finalizar.
+- Informar os arquivos alterados e o que foi feito.
