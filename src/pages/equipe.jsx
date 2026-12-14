@@ -134,7 +134,8 @@ export function Equipe() {
     <div className="space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Equipe</h1>
+          <p className="lg-eyebrow">Gestão</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Equipe</h1>
           <p className="text-sm text-muted-foreground">
             Gerencie quem possui acesso à empresa. Cada empresa tem sua própria equipe — ninguém aqui é
             compartilhado com outras empresas.

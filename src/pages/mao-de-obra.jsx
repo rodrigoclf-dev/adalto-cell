@@ -1,5 +1,6 @@
+import { StatCard } from "@/components/stat-card"
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,22 +37,6 @@ function paraBanco(servico) {
     descricao: servico.descricao || null,
     preco: servico.preco,
   }
-}
-
-function StatCard({ icon: Icon, label, valor, colorClasses, glowShadow, gradientClasses }) {
-  return (
-    <Card className="card-glow border-border shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
-        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses} ${glowShadow}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className={`text-xl font-bold sm:text-3xl ${gradientClasses}`}>{valor}</p>
-      </CardContent>
-    </Card>
-  )
 }
 
 // Cartão de serviço, no mesmo estilo dos cartões de OS da Assistência.
@@ -275,11 +260,9 @@ export function MaoDeObra() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 dark:shadow-[0_0_20px_-2px_rgba(139,92,246,0.45)]">
-            <Hammer className="h-5 w-5" />
-          </div>
           <div>
-            <h1 className="text-2xl font-bold">Mão de Obra</h1>
+            <p className="lg-eyebrow">Bancada</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Mão de Obra</h1>
             <p className="text-sm text-muted-foreground">Cadastre os serviços e toque em "Lançar serviço feito" quando fizer um: ele entra em Vendas, na Agenda e no Financeiro.</p>
           </div>
         </div>

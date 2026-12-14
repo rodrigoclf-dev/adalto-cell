@@ -442,7 +442,8 @@ export function Clientes({ clientes, setClientes, vendas: vendasMemoria = [] }) 
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Clientes</h1>
+          <p className="lg-eyebrow">Relacionamento</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Clientes</h1>
           <p className="text-sm text-muted-foreground">Gerencie sua base de clientes</p>
         </div>
         <ClientFormDialog onAddClient={handleAddClient} />

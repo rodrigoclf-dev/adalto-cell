@@ -342,11 +342,9 @@ export function Maquininha() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 dark:shadow-[0_0_20px_-2px_rgba(139,92,246,0.45)]">
-            <CreditCard className="h-5 w-5" />
-          </div>
           <div>
-            <h1 className="text-2xl font-bold">Maquininha</h1>
+            <p className="lg-eyebrow">Pagamentos</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Maquininha</h1>
             <p className="text-sm text-muted-foreground">Cobranças Point e pagamentos recebidos</p>
           </div>
         </div>

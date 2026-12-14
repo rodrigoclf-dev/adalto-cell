@@ -437,7 +437,8 @@ export function Relatorios({ vendas, setVendas, compras, setCompras, despesas, s
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Relatórios</h1>
+        <p className="lg-eyebrow">Números da loja</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Relatórios</h1>
         <p className="text-sm text-muted-foreground">Painel visual da loja — comparativos, tendências e rankings</p>
       </div>
 

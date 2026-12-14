@@ -1,3 +1,4 @@
+import { StatCard } from "@/components/stat-card"
 import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -13,22 +14,6 @@ import { usePermissao } from "@/contexts/operador-context"
 import { MODULOS } from "@/lib/permissoes"
 import { listarMovimentacoes } from "@/lib/estoque"
 import { MovimentacaoEstoqueDialog } from "@/components/movimentacao-estoque-dialog"
-
-function StatCard({ icon: Icon, label, valor, colorClasses, glowShadow }) {
-  return (
-    <Card className="card-glow border-border shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
-        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses} ${glowShadow}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className="text-xl font-bold sm:text-3xl">{valor}</p>
-      </CardContent>
-    </Card>
-  )
-}
 
 const TIPO_BADGE = {
   entrada: { label: "Entrada", variant: "outline", classes: "border-emerald-500/30 text-emerald-400 bg-emerald-500/10" },
@@ -154,7 +139,8 @@ export function Estoque() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Estoque</h1>
+          <p className="lg-eyebrow">Movimentação</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Estoque</h1>
           <p className="text-sm text-muted-foreground">Controle de entradas, saídas e ajustes do estoque</p>
         </div>
       </div>

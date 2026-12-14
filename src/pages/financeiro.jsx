@@ -1,3 +1,4 @@
+import { StatCard } from "@/components/stat-card"
 import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -36,22 +37,6 @@ function formatarMoeda(valor) {
 function formatarData(iso) {
   if (!iso) return "—"
   return new Date(iso + "T00:00:00").toLocaleDateString("pt-BR")
-}
-
-function StatCard({ icon: Icon, label, valor, colorClasses }) {
-  return (
-    <Card className="card-glow border-border shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
-        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className="text-xl font-bold sm:text-3xl">{valor}</p>
-      </CardContent>
-    </Card>
-  )
 }
 
 const STATUS_BADGE = {
@@ -159,7 +144,8 @@ export function Financeiro() {
     <div className="space-y-6 py-1 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Financeiro</h1>
+          <p className="lg-eyebrow">Gestão</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Financeiro</h1>
           <p className="text-sm text-muted-foreground">Contas a pagar, contas a receber e fluxo de caixa</p>
         </div>
         {podeCriar && <LancamentoFormDialog onCriar={handleCriar} />}

@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Wallet, ChevronDown, Trash2, ArrowUpRight, ArrowDownRight, Wrench } from "lucide-react"
+import { ChevronDown, Trash2, ArrowUpRight, ArrowDownRight, Wrench } from "lucide-react"
 import { DespesaFormDialog } from "@/components/despesa-form-dialog"
 import { carregarVendasCompletas, excluirVendaCompleta } from "@/lib/vendas"
 import { supabase } from "@/lib/supabase"
@@ -461,11 +461,9 @@ export function Agenda({ vendas, setVendas, despesas, setDespesas, clientes, set
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
-            <Wallet className="h-5 w-5" />
-          </div>
           <div>
-            <h1 className="text-2xl font-bold">Agenda</h1>
+            <p className="lg-eyebrow">Dia a dia</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Agenda</h1>
             <p className="text-sm text-muted-foreground">Livro-caixa dia a dia — vendas, compras e despesas</p>
           </div>
         </div>

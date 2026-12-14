@@ -44,10 +44,6 @@ function CountBadge({ quantidade }) {
   )
 }
 
-function SignalMark() {
-  return <span className="brand-orb" />
-}
-
 // Classe compartilhada por TODO item clicável da sidebar (menu, rodapé,
 // atalho do super admin) — garante o mesmo peso, altura e microinteração
 // em qualquer lugar, sem repetir a receita inteira em cada botão.
@@ -137,22 +133,17 @@ export function AppSidebar() {
   return (
     <Sidebar variant="floating" collapsible="icon" className="app-sidebar">
       <SidebarHeader>
-        <div className="flex items-center gap-2.5 border-b border-sidebar-border/60 px-2 pb-3 pt-1">
+        <div className="flex flex-col gap-2 border-b border-sidebar-border/60 px-2 pb-3 pt-1 group-data-[collapsible=icon]:items-center">
           <span className="relative shrink-0">
-          {natal && <Gorro className="loja-gorro absolute -left-2 -top-3 z-10 w-7" />}
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,var(--signal-2),var(--signal))] shadow-[0_6px_16px_-6px_color-mix(in_srgb,var(--signal)_60%,transparent)]">
-            {logoUrl ? (
-              <img src={logoUrl} alt={nomeLoja} className="h-full w-full object-cover" />
-            ) : (
-              <SignalMark />
-            )}
-          </div>
+            {natal && <Gorro className="loja-gorro absolute -left-2 -top-3 z-10 w-7" />}
+            {/* O menu é sempre azul-noite (index.css), então a logo é sempre a versão escura.
+                Menu aberto: logo inteira. Menu fechado: só o ícone. */}
+            <img src="/marca/oficina-tech-escuro.svg" alt="Oficina Tech" className="h-9 w-auto group-data-[collapsible=icon]:hidden" />
+            <img src="/marca/oficina-tech-icone.svg" alt="Oficina Tech" className="hidden h-9 w-9 rounded-xl group-data-[collapsible=icon]:block" />
           </span>
-          <span className="min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="block truncate font-display text-[1.02rem] font-medium tracking-tight text-sidebar-foreground">
-              {nomeLoja}
-            </span>
-            <span className="block truncate text-[0.7rem] text-muted-foreground">Oficina Tech</span>
+          <span className="flex min-w-0 items-center gap-2 pl-0.5 group-data-[collapsible=icon]:hidden">
+            {logoUrl && <img src={logoUrl} alt="" className="h-5 w-5 shrink-0 rounded-md object-cover" />}
+            <span className="truncate text-[0.78rem] font-medium text-muted-foreground">{nomeLoja}</span>
           </span>
         </div>
       </SidebarHeader>

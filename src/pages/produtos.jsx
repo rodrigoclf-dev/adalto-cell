@@ -1,6 +1,7 @@
+import { StatCard } from "@/components/stat-card"
 import { useState, useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -94,12 +95,22 @@ function CategoriaTag({ categoria, size = "sm", active = false, count }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap transition-all ${padding} ${classes} ${
-        active ? "ring-2 ring-violet-500/50 shadow-[0_0_16px_-2px_rgba(139,92,246,0.5)]" : ""
+        active ? "chip-ativo-anel" : ""
       }`}
     >
       <Icon className={size === "lg" ? "h-3.5 w-3.5" : "h-3 w-3"} />
       {categoria}
       {count !== undefined && <span className="opacity-60">({count})</span>}
+    </span>
+  )
+}
+
+// Margem com cor: verde boa, amarela apertada, vermelha ruim
+function MargemChip({ margem }) {
+  const tom = margem >= 30 ? "var(--etapa-pronto)" : margem >= 15 ? "var(--etapa-peca)" : "var(--etapa-cancelado)"
+  return (
+    <span className="margem-chip font-mono-num" style={{ "--tom": tom }}>
+      {margem}%
     </span>
   )
 }
@@ -125,22 +136,6 @@ function EstoqueGauge({ estoque }) {
       </div>
       <span className="text-[11px]" style={{ color: cor }}>{rotulo}</span>
     </div>
-  )
-}
-
-function StatCard({ icon: Icon, label, valor, colorClasses, glowShadow, gradientClasses }) {
-  return (
-    <Card className="card-glow border-border shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{label}</CardTitle>
-        <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 ${colorClasses} ${glowShadow}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className={`text-xl font-bold sm:text-3xl ${gradientClasses}`}>{valor}</p>
-      </CardContent>
-    </Card>
   )
 }
 
@@ -322,11 +317,9 @@ export function Produtos({ produtos, setProdutos }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 dark:shadow-[0_0_20px_-2px_rgba(139,92,246,0.45)]">
-            <Boxes className="h-5 w-5" />
-          </div>
           <div>
-            <h1 className="text-2xl font-bold">Produtos</h1>
+            <p className="lg-eyebrow">Catálogo</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Produtos</h1>
             <p className="text-sm text-muted-foreground">Catálogo de celulares e acessórios</p>
           </div>
         </div>
@@ -389,7 +382,7 @@ export function Produtos({ produtos, setProdutos }) {
         />
       </div>
 
-      <Card className="card-glow border-border shadow-md border-t-2 border-t-violet-500">
+      <Card className="prod-painel border-border">
         <CardContent className="pt-6 space-y-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex min-w-0 flex-col gap-2 max-sm:w-full">
@@ -398,7 +391,7 @@ export function Produtos({ produtos, setProdutos }) {
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all ${
                       categoriaAtiva === "Todos"
-                        ? "bg-violet-500/15 text-violet-400 border-violet-500/30 ring-2 ring-violet-500/50 shadow-[0_0_16px_-2px_rgba(139,92,246,0.5)]"
+                        ? "chip-ativo"
                         : "border-border text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -494,12 +487,12 @@ export function Produtos({ produtos, setProdutos }) {
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="Custo" className="text-muted-foreground">
+                  <TableCell data-label="Custo" className="font-mono-num text-muted-foreground">
                     {custoVisivel ? `R$ ${produto.precoCusto.toLocaleString("pt-BR")}` : "••••"}
                   </TableCell>
-                  <TableCell data-label="Preço">R$ {produto.preco.toLocaleString("pt-BR")}</TableCell>
-                  <TableCell data-label="Margem" className="text-violet-400 font-medium">
-                    {custoVisivel ? `${calcularMargem(produto.preco, produto.precoCusto)}%` : "••••"}
+                  <TableCell data-label="Preço" className="font-mono-num font-semibold">R$ {produto.preco.toLocaleString("pt-BR")}</TableCell>
+                  <TableCell data-label="Margem">
+                    {custoVisivel ? <MargemChip margem={Number(calcularMargem(produto.preco, produto.precoCusto))} /> : "••••"}
                   </TableCell>
                   <TableCell data-label="Estoque"><EstoqueGauge estoque={produto.estoque} /></TableCell>
                   <TableCell className="text-right space-x-1">
@@ -513,7 +506,7 @@ export function Produtos({ produtos, setProdutos }) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10"
+                          className="text-muted-foreground hover:bg-accent hover:text-foreground"
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>

@@ -577,7 +577,8 @@ export function Compras({ produtos, setProdutos, compras, setCompras, despesas, 
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Compras</h1>
+          <p className="lg-eyebrow">Fornecedores</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Compras</h1>
           <p className="text-sm text-muted-foreground">Gerencie a reposição de estoque e seus fornecedores</p>
         </div>
         <PurchaseFormDialog produtos={produtos} onAddCompra={handleAddCompra} />

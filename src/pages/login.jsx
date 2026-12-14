@@ -87,19 +87,17 @@ export function Login() {
 
       <div className="relative w-full max-w-md">
         {/* Marca */}
-        <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,var(--signal-2),var(--signal))] shadow-[0_0_32px_-4px_color-mix(in_srgb,var(--signal)_65%,transparent)]">
-            {logoUrl ? (
-              <img src={logoUrl} alt={nomeLoja} className="h-full w-full object-cover" />
-            ) : (
-              <span className="brand-orb" style={{ width: 22, height: 22 }} />
+        <div className="mb-8 flex flex-col items-center gap-4 text-center">
+          {/* Logo do Oficina Tech: versão clara no tema claro, escura no tema escuro */}
+          <img src="/marca/oficina-tech-claro.svg" alt="Oficina Tech" className="h-14 w-auto dark:hidden" />
+          <img src="/marca/oficina-tech-escuro.svg" alt="Oficina Tech" className="hidden h-14 w-auto dark:block" />
+          <div className="flex items-center gap-2.5">
+            {logoUrl && (
+              <img src={logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
             )}
-          </div>
-          <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
               {nomeLoja}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">Oficina Tech</p>
           </div>
         </div>
 

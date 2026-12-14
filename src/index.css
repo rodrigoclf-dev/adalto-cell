@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -723,4 +723,263 @@ html.leve .lg-glass, html.leve .app-topbar, html.leve .dash-hero-actions, html.l
     background: color-mix(in srgb, var(--signal) 7%, transparent);
     opacity: 1;
   }
+}
+
+
+/* ============================================================
+   MARCA OFICINA TECH (13/12) — cores e fonte da logo.
+   Azul-noite #0F1B2D, azul #2F6BFF, ciano #22D3EE, títulos em
+   Space Grotesk. Menu lateral sempre azul-noite (é a "cara" do
+   produto). Só visual: nenhum comportamento muda.
+   ============================================================ */
+:root {
+  --app-base: hsl(216 33% 97%);
+  --background: hsl(216 33% 97%);
+  --foreground: hsl(216 50% 12%);
+  --card-foreground: hsl(216 50% 12%);
+  --popover-foreground: hsl(216 50% 12%);
+  --secondary-foreground: hsl(216 50% 12%);
+  --primary: hsl(222 100% 59%);
+  --ring: hsl(222 100% 59%);
+  --signal: hsl(222 100% 59%);
+  --signal-2: hsl(188 86% 47%);
+  --accent: color-mix(in srgb, hsl(222 100% 59%) 8%, hsl(0 0% 100%));
+  --accent-foreground: hsl(222 85% 45%);
+  --border: hsl(216 25% 89%);
+  --input: hsl(216 25% 89%);
+  --sidebar: hsl(216 50% 12%);
+  --sidebar-foreground: hsl(216 30% 84%);
+  --sidebar-primary: hsl(188 86% 53%);
+  --sidebar-primary-foreground: hsl(216 50% 10%);
+  --sidebar-accent: hsl(216 42% 19%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(216 35% 20%);
+  --sidebar-ring: hsl(188 86% 53%);
+  --shadow-color: 216 45% 25%;
+}
+.dark {
+  /* o :root acima trocou o texto pra escuro; aqui volta pro claro no tema escuro */
+  --foreground: hsl(216 30% 95%);
+  --card-foreground: hsl(216 30% 95%);
+  --popover-foreground: hsl(216 30% 95%);
+  --secondary-foreground: hsl(216 25% 92%);
+  --app-base: hsl(216 55% 7%);
+  --background: hsl(216 55% 7%);
+  --card: hsl(216 45% 11%);
+  --popover: hsl(216 45% 11%);
+  --primary: hsl(222 100% 66%);
+  --ring: hsl(222 100% 66%);
+  --signal: hsl(222 100% 66%);
+  --signal-2: hsl(188 86% 58%);
+  --secondary: hsl(216 38% 15%);
+  --muted: hsl(216 38% 14%);
+  --accent: hsl(222 50% 19%);
+  --accent-foreground: hsl(196 90% 80%);
+  --border: hsl(216 34% 17%);
+  --input: hsl(216 34% 17%);
+  --sidebar: hsl(216 58% 6%);
+  --sidebar-accent: hsl(216 42% 15%);
+  --sidebar-border: hsl(216 34% 14%);
+  --shadow-color: 216 60% 2%;
+}
+#root {
+  background-image:
+    radial-gradient(ellipse 55% 45% at 10% -8%, color-mix(in srgb, var(--signal) 6%, transparent), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 105% 5%, color-mix(in srgb, var(--signal-2) 6%, transparent), transparent 52%);
+}
+.dark #root {
+  background-image:
+    radial-gradient(ellipse 60% 50% at 8% -6%, hsl(222 100% 55% / 0.22), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 100% 6%, hsl(188 86% 50% / 0.10), transparent 55%),
+    linear-gradient(180deg, hsl(216 55% 8%) 0%, hsl(216 60% 5%) 100%);
+}
+.font-display, h1, h2, .dash-hero-figure {
+  font-family: 'Space Grotesk', 'Manrope', system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+.dark .dash-hero::after { background: radial-gradient(circle, hsl(188 86% 50% / .16), transparent 70%); }
+/* menu azul-noite: textos apagados ficam legíveis, item ativo com risquinho ciano */
+.app-sidebar .text-muted-foreground { color: hsl(216 22% 62%); }
+.app-sidebar [data-sidebar="sidebar"] { box-shadow: 0 24px 48px -28px hsl(216 60% 10% / 0.55); }
+.app-sidebar [data-active="true"] { box-shadow: inset 3px 0 0 var(--sidebar-primary); }
+
+/* ============================================================
+   ASSISTÊNCIA — quadro por etapas (14/12)
+   Cada etapa tem uma cor (--etapa-*). Cartão com risco colorido
+   na esquerda, tempo na bancada e valor em fonte de número.
+   ============================================================ */
+:root {
+  --etapa-avaliacao: hsl(215 16% 52%);
+  --etapa-peca: hsl(36 92% 48%);
+  --etapa-conserto: hsl(222 100% 59%);
+  --etapa-pronto: hsl(152 69% 38%);
+  --etapa-entregue: hsl(262 65% 58%);
+  --etapa-cancelado: hsl(0 72% 52%);
+}
+.dark {
+  --etapa-avaliacao: hsl(215 22% 66%);
+  --etapa-peca: hsl(38 95% 58%);
+  --etapa-conserto: hsl(222 100% 68%);
+  --etapa-pronto: hsl(152 62% 50%);
+  --etapa-entregue: hsl(262 80% 72%);
+  --etapa-cancelado: hsl(0 80% 64%);
+}
+
+.os-pipeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.os-pipeline > :last-child { grid-column: span 2; }
+@media (min-width: 900px) {
+  .os-pipeline { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.35fr); }
+  .os-pipeline > :last-child { grid-column: auto; }
+}
+.os-stage {
+  --etapa: var(--signal);
+  position: relative; overflow: hidden; text-align: left;
+  border-radius: 1.25rem; padding: 1rem 1.1rem 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--etapa) 22%, var(--border));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--etapa) 11%, var(--card)) 0%, var(--card) 65%);
+  transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+.os-stage::after {
+  content: ""; position: absolute; left: 1.1rem; right: 1.1rem; bottom: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--etapa), transparent);
+  opacity: .55;
+}
+button.os-stage { cursor: pointer; }
+button.os-stage:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--etapa) 45%, var(--border)); }
+.os-stage[data-ativo="true"] {
+  border-color: var(--etapa);
+  box-shadow: 0 0 0 1px var(--etapa), 0 18px 40px -26px var(--etapa);
+}
+.os-stage-num {
+  font-family: 'Space Grotesk', 'Manrope', system-ui, sans-serif;
+  font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em;
+  color: var(--etapa);
+}
+.os-stage-num small { font-size: .5em; font-weight: 600; opacity: .7; }
+.os-stage--total { --etapa: var(--signal); }
+.os-stage--total .os-stage-num {
+  background: linear-gradient(90deg, var(--signal), var(--signal-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.os-toggle {
+  display: inline-flex; gap: .25rem; padding: .25rem; border-radius: .9rem; align-self: flex-start;
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+.os-toggle button {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-radius: .65rem;
+  font-size: .8rem; font-weight: 600; color: var(--muted-foreground);
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.os-toggle button:hover { color: var(--foreground); }
+.os-toggle button[aria-selected="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 4px 14px -8px hsl(var(--shadow-color) / .45); }
+
+.os-board {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(268px, 1fr);
+  gap: 1rem; overflow-x: auto; padding-bottom: .5rem;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+}
+@media (max-width: 640px) { .os-board { grid-auto-columns: 86%; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; } }
+.os-col {
+  scroll-snap-align: start;
+  display: flex; flex-direction: column; gap: .7rem; min-width: 0;
+  border-radius: 1.4rem; padding: .8rem;
+  background: color-mix(in srgb, var(--card) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--etapa) 70%, transparent);
+  transition: opacity 200ms var(--ease-out);
+}
+.dark .os-col { background: color-mix(in srgb, var(--card) 38%, transparent); }
+.os-col[data-apagada="true"] { opacity: .35; }
+.os-col-head { display: flex; align-items: center; gap: .5rem; padding: .2rem .3rem .1rem; font-size: .85rem; }
+.os-col-dot { height: .55rem; width: .55rem; flex-shrink: 0; border-radius: 999px; background: var(--etapa); box-shadow: 0 0 0 3px color-mix(in srgb, var(--etapa) 22%, transparent); }
+.os-col-count {
+  min-width: 1.4rem; padding: .05rem .4rem; border-radius: 999px; text-align: center;
+  font-size: .7rem; font-weight: 700; color: var(--etapa);
+  background: color-mix(in srgb, var(--etapa) 14%, transparent);
+}
+.os-col-vazia {
+  border: 1px dashed color-mix(in srgb, var(--border) 90%, transparent); border-radius: 1rem;
+  padding: 1.5rem .5rem; text-align: center; font-size: .78rem; color: var(--muted-foreground);
+}
+
+.os-card {
+  --etapa: var(--signal);
+  position: relative; border-radius: 1.1rem; padding: .85rem .95rem .8rem 1.15rem;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  box-shadow: 0 12px 28px -22px hsl(var(--shadow-color) / .55);
+  transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+.os-card::before {
+  content: ""; position: absolute; left: 0; top: .85rem; bottom: .85rem; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--etapa);
+}
+.dark .os-card::before { box-shadow: 0 0 12px var(--etapa); }
+.os-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--etapa) 40%, var(--border));
+  box-shadow: 0 18px 36px -22px hsl(var(--shadow-color) / .6);
+}
+.os-tempo {
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .66rem; font-weight: 600;
+  padding: .12rem .42rem; border-radius: 999px;
+  color: var(--muted-foreground); background: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+.os-tempo[data-alerta] { color: var(--etapa-cancelado); background: color-mix(in srgb, var(--etapa-cancelado) 13%, transparent); }
+
+/* Início: bancada com a barra colorida por etapa */
+.dash-bancada { flex-grow: 1.4; color: inherit; text-decoration: none; transition: transform 200ms var(--ease-out); }
+.dash-bancada:hover { transform: translateY(-2px); }
+.dash-bancada-barra { display: flex; gap: 3px; height: 6px; margin-top: .7rem; border-radius: 999px; overflow: hidden; }
+.dash-bancada-barra > span { min-width: 6px; border-radius: 999px; }
+.dash-bancada-barra > span:only-child { border-radius: 999px; }
+.dash-rail { align-items: stretch; }
+
+/* ============================================================
+   CARTÃO DE NÚMERO (KPI) — components/stat-card.jsx (14/12)
+   Mesmo desenho dos números da Assistência: brilho da cor no canto,
+   ícone na cor, risquinho embaixo. --tom vem do componente.
+   ============================================================ */
+.kpi {
+  --tom: var(--signal);
+  position: relative; overflow: hidden; min-width: 0;
+  border-radius: 1.25rem; padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--tom) 18%, var(--border));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tom) 9%, var(--card)) 0%, var(--card) 62%);
+  box-shadow: 0 16px 36px -30px hsl(var(--shadow-color) / .5);
+  transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+.kpi:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tom) 40%, var(--border)); }
+.kpi::after {
+  content: ""; position: absolute; left: 1.1rem; right: 1.1rem; bottom: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--tom), transparent); opacity: .5;
+}
+.kpi-label { font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--muted-foreground); }
+.kpi-icon {
+  display: inline-flex; flex-shrink: 0; height: 2rem; width: 2rem; align-items: center; justify-content: center;
+  border-radius: .7rem; color: var(--tom); background: color-mix(in srgb, var(--tom) 13%, transparent);
+}
+.dark .kpi-icon { box-shadow: 0 0 18px -6px var(--tom); }
+.kpi-num {
+  margin-top: .55rem; font-family: 'Space Grotesk', 'Manrope', system-ui, sans-serif;
+  font-size: clamp(1.15rem, 1.55vw, 1.75rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.kpi-sub { margin-top: .3rem; font-size: .72rem; color: var(--muted-foreground); }
+
+/* Produtos: painel da lista, filtro ativo e margem colorida */
+.prod-painel { border-radius: 1.5rem; box-shadow: 0 20px 44px -34px hsl(var(--shadow-color) / .5); }
+.dark .prod-painel { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.chip-ativo {
+  color: var(--signal); border-color: color-mix(in srgb, var(--signal) 45%, transparent);
+  background: color-mix(in srgb, var(--signal) 13%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal) 35%, transparent), 0 0 18px -4px var(--signal);
+}
+.chip-ativo-anel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal) 45%, transparent), 0 0 18px -4px var(--signal); }
+.margem-chip {
+  display: inline-flex; padding: .12rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 700;
+  color: var(--tom); background: color-mix(in srgb, var(--tom) 13%, transparent);
 }

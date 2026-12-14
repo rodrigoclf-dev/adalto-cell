@@ -50,7 +50,8 @@ export function NotasPromissoriasPage({ clientes: clientesMemoria = [], vendas: 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Notas promissórias</h1>
+        <p className="lg-eyebrow">Cobrança</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Notas promissórias</h1>
         <p className="text-sm text-muted-foreground">Parcelas a receber, vencimentos e cobranças</p>
       </div>
 

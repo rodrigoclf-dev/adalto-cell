@@ -1,3 +1,4 @@
+import { StatCard } from "@/components/stat-card"
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -52,25 +53,6 @@ const STATUS_OS_CLASSES = {
   "Pronto p/ retirada": "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
   "Entregue": "bg-violet-500/10 text-violet-400 border-violet-500/20",
   "Cancelado": "bg-red-500/10 text-red-400 border-red-500/20",
-}
-
-function StatCard({ icon: Icon, label, valor, sub, cor }) {
-  return (
-    <Card className="card-glow border-border shadow-md">
-      <CardContent className="pt-5">
-        <div className="flex items-start justify-between">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="text-xl font-bold mt-1 truncate">{valor}</p>
-            {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
-          </div>
-          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${cor}`}>
-            <Icon className="h-4 w-4" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
 }
 
 export function ClientePerfil() {

@@ -18,6 +18,8 @@ import {
   Receipt,
   ClipboardPlus,
   Sparkles,
+  Smartphone,
+  Hourglass,
 } from "lucide-react"
 import { SalesChart } from "@/components/sales-chart"
 import { supabase } from "@/lib/supabase"
@@ -107,7 +109,7 @@ export function Dashboard({ setVendas, setProdutos }) {
         supabase.from("produtos").select("*"),
         supabase.from("compras").select("total, criado_em"),
         supabase.from("despesas").select("valor, criado_em").eq("tipo", "despesa"),
-        supabase.from("ordens_servico").select("status"),
+        supabase.from("ordens_servico").select("status, criado_em"),
         supabase.from("configuracoes").select("nome_loja, estoque_minimo, meta_mensal").eq("empresa_id", empresaId).maybeSingle(),
         // Só as parcelas em aberto interessam ao dashboard (cobrança em
         // atraso) — não precisamos das já pagas aqui. Se a tabela ainda não
@@ -288,6 +290,19 @@ export function Dashboard({ setVendas, setProdutos }) {
   const osAguardandoPeca = ordensServico.filter((o) => o.status === "Aguardando peça").length
   const osProntas = ordensServico.filter((o) => o.status === "Pronto p/ retirada").length
 
+  // Bancada: quantas OS em cada etapa (mesmas cores do quadro da Assistência)
+  const etapasBancada = [
+    { status: "Aguardando avaliação", curto: "Avaliação", cor: "var(--etapa-avaliacao)" },
+    { status: "Aguardando peça", curto: "Peça", cor: "var(--etapa-peca)" },
+    { status: "Em conserto", curto: "Bancada", cor: "var(--etapa-conserto)" },
+    { status: "Pronto p/ retirada", curto: "Pronto", cor: "var(--etapa-pronto)" },
+  ].map((e) => ({ ...e, qtd: ordensServico.filter((o) => o.status === e.status).length }))
+  const totalBancada = etapasBancada.reduce((acc, e) => acc + e.qtd, 0)
+  const diasDesde = (iso) => (iso ? Math.floor((agora - new Date(iso)) / 86400000) : 0)
+  const osParadas = ordensServico.filter(
+    (o) => o.status !== "Entregue" && o.status !== "Cancelado" && o.status !== "Pronto p/ retirada" && diasDesde(o.criado_em) >= 7
+  ).length
+
   const hojeISO = agora.toISOString().slice(0, 10)
   const notasAtrasadas = notasPendentes.filter((n) => n.data_vencimento && n.data_vencimento < hojeISO)
   const valorNotasAtrasadas = notasAtrasadas.reduce((acc, n) => acc + Number(n.valor), 0)
@@ -322,6 +337,22 @@ export function Dashboard({ setVendas, setProdutos }) {
         .map((p) => p.nome)
         .join(", ") + (produtosBaixos.length > 2 ? "…" : ""),
       href: "/produtos",
+    },
+    osProntas > 0 && {
+      id: "prontas",
+      icon: Smartphone,
+      tone: "text-emerald-500 bg-emerald-500/10",
+      titulo: osProntas === 1 ? "1 aparelho pronto esperando o cliente" : `${osProntas} aparelhos prontos esperando o cliente`,
+      detalhe: "Avise pelo WhatsApp que já pode buscar",
+      href: "/assistencia",
+    },
+    osParadas > 0 && {
+      id: "paradas",
+      icon: Hourglass,
+      tone: "text-red-500 bg-red-500/10",
+      titulo: osParadas === 1 ? "1 OS parada há mais de 7 dias" : `${osParadas} OS paradas há mais de 7 dias`,
+      detalhe: "Veja o que está travando na bancada",
+      href: "/assistencia",
     },
     osAguardandoPeca > 0 && {
       id: "peca",
@@ -521,15 +552,32 @@ export function Dashboard({ setVendas, setProdutos }) {
           </p>
         </div>
 
-        <div className="dash-rail-item lg-glass">
+        <Link to="/assistencia" className="dash-rail-item dash-bancada lg-glass group">
           <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Wrench className="h-3.5 w-3.5" /> Assistência
+            <Wrench className="h-3.5 w-3.5" /> Bancada
+            <ArrowUpRight className="ml-auto h-3.5 w-3.5 opacity-40 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </p>
-          <p className="mt-1 font-display text-xl font-bold tabular-nums">{osAbertas} abertas</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {osProntas > 0 ? `${osProntas} prontas p/ retirada` : "nenhuma pronta ainda"}
+          <p className="mt-1 font-display text-xl font-bold tabular-nums">
+            {osAbertas} {osAbertas === 1 ? "aparelho" : "aparelhos"}
           </p>
-        </div>
+          <div className="dash-bancada-barra" aria-hidden="true">
+            {totalBancada === 0 ? (
+              <span style={{ flex: 1, background: "var(--muted)" }} />
+            ) : (
+              etapasBancada.filter((e) => e.qtd > 0).map((e) => (
+                <span key={e.status} style={{ flex: e.qtd, background: e.cor }} />
+              ))
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            {etapasBancada.map((e) => (
+              <span key={e.status} className="inline-flex items-center gap-1">
+                <i className="h-1.5 w-1.5 rounded-full" style={{ background: e.cor }} />
+                {e.curto} <b className="font-semibold text-foreground tabular-nums">{e.qtd}</b>
+              </span>
+            ))}
+          </div>
+        </Link>
       </div>
 
       {/* histórico e atividade recente — uma única superfície de vidro,

@@ -1,11 +1,5 @@
 import { useState, useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -19,15 +13,17 @@ import {
 import {
   Search,
   Wrench,
-  Clock,
   CheckCircle2,
-  Wallet,
   Trash2,
   Pencil,
   Phone,
   MessageCircle,
   Link2,
   XCircle,
+  Package,
+  Columns3,
+  LayoutList,
+  ChevronDown,
 } from "lucide-react"
 import {
   OSFormDialog,
@@ -116,6 +112,40 @@ function paraBanco(os) {
   }
 }
 
+// Etapas do quadro (na ordem em que o aparelho anda pela bancada)
+const ETAPAS = [
+  { status: "Aguardando avaliação", curto: "Avaliação", cor: "var(--etapa-avaliacao)", Icone: Search },
+  { status: "Aguardando peça", curto: "Esperando peça", cor: "var(--etapa-peca)", Icone: Package },
+  { status: "Em conserto", curto: "Na bancada", cor: "var(--etapa-conserto)", Icone: Wrench },
+  { status: "Pronto p/ retirada", curto: "Pronto", cor: "var(--etapa-pronto)", Icone: CheckCircle2 },
+]
+
+const CORES_EXTRAS = {
+  Entregue: "var(--etapa-entregue)",
+  Cancelado: "var(--etapa-cancelado)",
+}
+
+function corDaEtapa(status) {
+  return (
+    ETAPAS.find((e) => e.status === status)?.cor ??
+    CORES_EXTRAS[status] ??
+    ETAPAS[0].cor
+  )
+}
+
+// Há quanto tempo a OS entrou. Fica vermelho quando está parada demais.
+function tempoDaOS(os) {
+  const dias = Math.max(0, Math.floor((Date.now() - new Date(os.data).getTime()) / 86400000))
+  const texto = dias === 0 ? "hoje" : `${dias}d`
+  const ativa = os.status !== "Entregue" && os.status !== "Cancelado"
+  const limite = os.status === "Pronto p/ retirada" ? 15 : 7
+  return { dias, texto, alerta: ativa && dias >= limite }
+}
+
+function somaValores(lista) {
+  return lista.reduce((acc, o) => acc + (Number(o.valorOrcado) || 0), 0)
+}
+
 function formatarData(iso) {
   return new Date(iso).toLocaleDateString("pt-BR", {
     day: "2-digit",
@@ -139,39 +169,33 @@ function OSCard({
     STATUS_CONFIG[os.status] ??
     STATUS_CONFIG["Aguardando avaliação"]
 
+  const tempo = tempoDaOS(os)
+
   return (
     <>
-      <Card
-        className={`card-glow border-border shadow-md ${
-          esmaecido ? "opacity-75" : ""
-        }`}
+      <div
+        className={`os-card space-y-2.5 ${esmaecido ? "opacity-70" : ""}`}
+        style={{ "--etapa": corDaEtapa(os.status) }}
       >
-        <CardContent className="pt-5 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-semibold truncate">
+              <p className="font-display truncate font-semibold leading-tight">
                 {os.aparelho}
               </p>
 
-              <p className="text-sm text-muted-foreground truncate">
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">
                 {os.clienteNome}
               </p>
-
-              {os.clienteTelefone && (
-                <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <Phone className="h-3 w-3" />
-                  {os.clienteTelefone}
-                </p>
-              )}
             </div>
 
             {(podeEditar || podeExcluir) && (
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex shrink-0 items-center gap-0.5">
                 {podeEditar && (
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10"
+                    title="Editar OS"
+                    className="h-7 w-7 text-muted-foreground hover:bg-accent hover:text-foreground"
                     onClick={() => onEdit(os)}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -182,7 +206,8 @@ function OSCard({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
+                    title="Excluir OS"
+                    className="h-7 w-7 text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
                     onClick={() => setConfirmOpen(true)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -192,12 +217,21 @@ function OSCard({
             )}
           </div>
 
-          <p className="text-sm text-muted-foreground line-clamp-2">
-            {os.defeito}
-          </p>
+          {os.defeito && (
+            <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
+              {os.defeito}
+            </p>
+          )}
+
+          {os.clienteTelefone && (
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Phone className="h-3 w-3" />
+              {os.clienteTelefone}
+            </p>
+          )}
 
           {os.orcamentoResposta && os.status !== "Entregue" && (
-            <p className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${os.orcamentoResposta === "aprovado" ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500"}`}>
+            <p className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold ${os.orcamentoResposta === "aprovado" ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500"}`}>
               {os.orcamentoResposta === "aprovado" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
               Cliente {os.orcamentoResposta === "aprovado" ? "aprovou" : "recusou"} o orçamento pelo celular
             </p>
@@ -207,19 +241,19 @@ function OSCard({
             <div className="flex gap-2">
               {zapAcompanhamento(os) && (
                 <a href={zapAcompanhamento(os)} target="_blank" rel="noreferrer"
-                  className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md bg-emerald-500/10 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/20">
+                  className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500/10 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/20">
                   <MessageCircle className="h-3.5 w-3.5" /> Mandar acompanhamento
                 </a>
               )}
               <button type="button" title="Copiar link de acompanhamento"
                 onClick={() => navigator.clipboard?.writeText(linkRastreio(os.rastreio))}
-                className="flex h-8 items-center justify-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground">
+                className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground">
                 <Link2 className="h-3.5 w-3.5" /> Link
               </button>
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
             <Select
               value={os.status}
               onValueChange={(novoStatus) => {
@@ -235,7 +269,7 @@ function OSCard({
               disabled={!podeEditar}
             >
               <SelectTrigger
-                className={`h-7 w-auto text-xs border rounded-full px-3 gap-1 ${config.classes}`}
+                className={`h-7 w-auto max-w-[9.5rem] gap-1 rounded-full border px-2.5 text-xs ${config.classes}`}
               >
                 <SelectValue />
               </SelectTrigger>
@@ -254,13 +288,17 @@ function OSCard({
               </SelectContent>
             </Select>
 
-            <div className="text-right shrink-0">
-              <p className="text-xs text-muted-foreground">
-                {formatarData(os.data)}
-              </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                className="os-tempo"
+                data-alerta={tempo.alerta || undefined}
+                title={`Entrou em ${formatarData(os.data)}`}
+              >
+                {tempo.texto}
+              </span>
 
-              <p className="text-sm font-semibold">
-                R${" "}
+              <p className="font-mono-num text-sm font-semibold">
+                R 
                 {(os.status === "Entregue"
                   ? os.valorFinal
                   : os.valorOrcado
@@ -268,8 +306,7 @@ function OSCard({
               </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       <AlertDialog
         open={confirmOpen}
@@ -341,6 +378,16 @@ export function Assistencia({
   const [vendaParaCobranca, setVendaParaCobranca] =
     useState(null)
   const [searchParams] = useSearchParams()
+  const [visao, setVisao] = useState(
+    () => localStorage.getItem("os-visao") || "quadro"
+  )
+  const [etapaFiltro, setEtapaFiltro] = useState(null)
+  const [verTodasEntregues, setVerTodasEntregues] = useState(false)
+
+  function trocarVisao(nova) {
+    setVisao(nova)
+    localStorage.setItem("os-visao", nova)
+  }
 
   useEffect(() => {
     carregarTudo()
@@ -850,13 +897,6 @@ export function Assistencia({
         o.status !== "Cancelado"
     ).length
 
-  const prontosPRetirada =
-    ordens.filter(
-      (o) =>
-        o.status ===
-        "Pronto p/ retirada"
-    ).length
-
   const faturamentoConsertos =
     ordens
       .filter(
@@ -871,9 +911,14 @@ export function Assistencia({
 
   if (carregando) {
     return (
-      <p className="text-muted-foreground">
-        Carregando assistência...
-      </p>
+      <div className="lg-canvas space-y-6" aria-busy="true">
+        <p className="text-sm text-muted-foreground">Carregando assistência...</p>
+        <div className="os-pipeline">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-[1.25rem] bg-muted/60" />
+          ))}
+        </div>
+      </div>
     )
   }
 
@@ -886,23 +931,59 @@ export function Assistencia({
     )
   }
 
+  const cartao = (os, extra = {}) => (
+    <OSCard
+      key={os.id}
+      os={os}
+      onEdit={abrirEdicao}
+      onDelete={handleDeleteOS}
+      onChangeStatus={handleChangeStatus}
+      podeEditar={podeEditar}
+      podeExcluir={podeExcluir}
+      podeEntregar={podeEntregar}
+      {...extra}
+    />
+  )
+
+  // Colunas do quadro: as 4 etapas + Cancelado (só se tiver alguma).
+  // OS com status antigo/desconhecido cai na primeira coluna.
+  const conhecidos = new Set([...ETAPAS.map((e) => e.status), "Entregue", "Cancelado"])
+  const colunas = ETAPAS.map((etapa, i) => ({
+    ...etapa,
+    itens: ordensAtivas.filter(
+      (o) => o.status === etapa.status || (i === 0 && !conhecidos.has(o.status))
+    ),
+  }))
+  const cancelados = ordensAtivas.filter((o) => o.status === "Cancelado")
+  if (cancelados.length > 0) {
+    colunas.push({ status: "Cancelado", curto: "Cancelado", cor: CORES_EXTRAS.Cancelado, Icone: XCircle, itens: cancelados })
+  }
+
+  const contagem = Object.fromEntries(
+    ETAPAS.map((e) => [e.status, ordens.filter((o) => o.status === e.status).length])
+  )
+  const paradas = ordens.filter((o) => tempoDaOS(o).alerta).length
+
+  const listaAtivas = etapaFiltro
+    ? ordensAtivas.filter((o) => o.status === etapaFiltro)
+    : ordensAtivas
+  const entreguesVisiveis = verTodasEntregues
+    ? ordensEntregues
+    : ordensEntregues.slice(0, 6)
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500 dark:shadow-[0_0_20px_-2px_rgba(139,92,246,0.45)]">
-            <Wrench className="h-5 w-5" />
-          </div>
-
-          <div>
-            <h1 className="text-2xl font-bold">
-              Assistência Técnica
-            </h1>
-
-            <p className="text-sm text-muted-foreground">
-              Ordens de serviço e consertos em andamento
-            </p>
-          </div>
+    <div className="lg-canvas space-y-6">
+      <div className="flex flex-col justify-between gap-4 animate-in fade-in-0 slide-in-from-bottom-2 duration-500 sm:flex-row sm:items-end">
+        <div>
+          <p className="lg-eyebrow">Bancada</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+            Assistência
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {emAberto === 0
+              ? "Nenhum aparelho na bancada agora."
+              : `${emAberto} ${emAberto === 1 ? "aparelho" : "aparelhos"} na bancada${paradas > 0 ? ` · ${paradas} parado${paradas === 1 ? "" : "s"} há muito tempo` : ""}.`}
+          </p>
         </div>
 
         <OSFormDialog
@@ -911,113 +992,121 @@ export function Assistencia({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
-        <Card className="card-glow border-border shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
-              Em aberto
-            </CardTitle>
+      {/* Etapas: número grande por etapa (clica pra destacar) + faturamento */}
+      <div className="os-pipeline">
+        {ETAPAS.map((etapa) => {
+          const ativo = etapaFiltro === etapa.status
+          return (
+            <button
+              key={etapa.status}
+              type="button"
+              className="os-stage"
+              data-ativo={ativo}
+              style={{ "--etapa": etapa.cor }}
+              onClick={() => setEtapaFiltro(ativo ? null : etapa.status)}
+              title={ativo ? "Mostrar todas" : `Destacar ${etapa.curto}`}
+            >
+              <span className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
+                {etapa.curto}
+                <etapa.Icone className="h-4 w-4" style={{ color: etapa.cor }} />
+              </span>
+              <span className="os-stage-num mt-3 block">
+                {contagem[etapa.status]}
+              </span>
+            </button>
+          )
+        })}
 
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 bg-blue-500/10 text-blue-500">
-              <Clock className="h-5 w-5" />
-            </div>
-          </CardHeader>
-
-          <CardContent>
-            <p className="text-xl font-bold sm:text-3xl dark:bg-gradient-to-r dark:from-blue-400 dark:to-violet-400 dark:bg-clip-text dark:text-transparent">
-              {emAberto}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="card-glow border-border shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
-              Prontos p/ retirada
-            </CardTitle>
-
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 bg-emerald-500/10 text-emerald-500">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-          </CardHeader>
-
-          <CardContent>
-            <p className="text-xl font-bold sm:text-3xl dark:bg-gradient-to-r dark:from-emerald-400 dark:to-emerald-300 dark:bg-clip-text dark:text-transparent">
-              {prontosPRetirada}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="card-glow border-border shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
-              Faturamento em consertos
-            </CardTitle>
-
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl sm:size-10 bg-violet-500/10 text-violet-500">
-              <Wallet className="h-5 w-5" />
-            </div>
-          </CardHeader>
-
-          <CardContent>
-            <p className="text-xl font-bold sm:text-3xl dark:bg-gradient-to-r dark:from-violet-400 dark:to-fuchsia-400 dark:bg-clip-text dark:text-transparent">
-              R${" "}
-              {faturamentoConsertos.toLocaleString(
-                "pt-BR"
-              )}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="os-stage os-stage--total">
+          <span className="text-xs font-semibold text-muted-foreground">
+            Faturado em consertos
+          </span>
+          <span className="os-stage-num mt-3 block font-mono-num">
+            <small>R$</small> {faturamentoConsertos.toLocaleString("pt-BR")}
+          </span>
+        </div>
       </div>
 
-      <div className="relative w-full max-w-sm">
-        <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
-        <Input
-          placeholder="Buscar por cliente ou aparelho..."
-          className="pl-8"
-          value={busca}
-          onChange={(e) =>
-            setBusca(e.target.value)
-          }
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ordensAtivas.map((os) => (
-          <OSCard
-            key={os.id}
-            os={os}
-            onEdit={abrirEdicao}
-            onDelete={handleDeleteOS}
-            onChangeStatus={
-              handleChangeStatus
+          <Input
+            placeholder="Buscar por cliente ou aparelho..."
+            className="h-10 rounded-xl pl-9"
+            value={busca}
+            onChange={(e) =>
+              setBusca(e.target.value)
             }
-            podeEditar={podeEditar}
-            podeExcluir={podeExcluir}
-            podeEntregar={podeEntregar}
           />
-        ))}
+        </div>
 
-        {ordensAtivas.length === 0 &&
-          ordensEntregues.length === 0 && (
-            <p className="col-span-full text-center text-muted-foreground py-10">
-              Nenhuma ordem de serviço encontrada.
-            </p>
-          )}
-
-        {ordensAtivas.length === 0 &&
-          ordensEntregues.length > 0 && (
-            <p className="col-span-full text-center text-muted-foreground py-6">
-              Nenhuma ordem de serviço em andamento.
-            </p>
-          )}
+        <div className="os-toggle" role="tablist" aria-label="Jeito de ver">
+          <button type="button" role="tab" aria-selected={visao === "quadro"} onClick={() => trocarVisao("quadro")}>
+            <Columns3 className="h-4 w-4" /> Quadro
+          </button>
+          <button type="button" role="tab" aria-selected={visao === "lista"} onClick={() => trocarVisao("lista")}>
+            <LayoutList className="h-4 w-4" /> Lista
+          </button>
+        </div>
       </div>
+
+      {ordensAtivas.length === 0 && (
+        <div className="lg-solid py-12 text-center">
+          <Wrench className="mx-auto h-8 w-8 text-muted-foreground/50" />
+          <p className="mt-3 text-sm text-muted-foreground">
+            {ordensEntregues.length === 0
+              ? "Nenhuma ordem de serviço encontrada."
+              : "Nenhuma ordem de serviço em andamento."}
+          </p>
+        </div>
+      )}
+
+      {ordensAtivas.length > 0 && visao === "quadro" && (
+        <div className="os-board">
+          {colunas.map((col) => (
+            <section
+              key={col.status}
+              className="os-col"
+              data-apagada={etapaFiltro && etapaFiltro !== col.status ? "true" : undefined}
+              style={{ "--etapa": col.cor }}
+            >
+              <header className="os-col-head">
+                <span className="os-col-dot" />
+                <span className="truncate font-semibold">{col.curto}</span>
+                <span className="os-col-count">{col.itens.length}</span>
+                {col.itens.length > 0 && (
+                  <span className="ml-auto font-mono-num text-xs text-muted-foreground">
+                    R$ {somaValores(col.itens).toLocaleString("pt-BR")}
+                  </span>
+                )}
+              </header>
+
+              {col.itens.map((os) => cartao(os))}
+
+              {col.itens.length === 0 && (
+                <p className="os-col-vazia">Nada aqui</p>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+
+      {ordensAtivas.length > 0 && visao === "lista" && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {listaAtivas.map((os) => cartao(os))}
+          {listaAtivas.length === 0 && (
+            <p className="col-span-full py-6 text-center text-sm text-muted-foreground">
+              Nenhuma OS nessa etapa.
+            </p>
+          )}
+        </div>
+      )}
 
       {ordensEntregues.length > 0 && (
         <div className="space-y-4 pt-2">
           <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <h2 className="whitespace-nowrap text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Entregues ({ordensEntregues.length})
             </h2>
 
@@ -1025,22 +1114,22 @@ export function Assistencia({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ordensEntregues.map((os) => (
-              <OSCard
-                key={os.id}
-                os={os}
-                onEdit={abrirEdicao}
-                onDelete={handleDeleteOS}
-                onChangeStatus={
-                  handleChangeStatus
-                }
-                podeEditar={podeEditar}
-                podeExcluir={podeExcluir}
-                podeEntregar={podeEntregar}
-                esmaecido
-              />
-            ))}
+            {entreguesVisiveis.map((os) => cartao(os, { esmaecido: true }))}
           </div>
+
+          {ordensEntregues.length > 6 && (
+            <div className="flex justify-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-muted-foreground"
+                onClick={() => setVerTodasEntregues((v) => !v)}
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${verTodasEntregues ? "rotate-180" : ""}`} />
+                {verTodasEntregues ? "Mostrar menos" : `Mostrar todas (${ordensEntregues.length})`}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
