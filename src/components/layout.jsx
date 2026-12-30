@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useOperador } from "@/contexts/operador-context"
 import { NotificationCenter } from "@/components/notification-center"
 import { GlobalSearch } from "@/components/global-search"
+import { AjudaTela } from "@/components/ajuda-tela"
 
 export function Layout({ children }) {
   const { theme, toggleTheme } = useTheme()
@@ -50,6 +51,7 @@ export function Layout({ children }) {
             </div>
           )}
           <div className="mx-0.5 hidden h-6 w-px bg-border md:block" />
+          <AjudaTela />
           <NotificationCenter />
           <Button
             variant="ghost"

@@ -1,4 +1,4 @@
-import { Home, Package, Boxes, Users, Users2, ShoppingCart, Truck, BarChart3, CalendarDays, Wrench, ShieldCheck, FileSignature, CreditCard, Hammer, Wallet, FileText, Target, Building2, PackageSearch, ClipboardList, Landmark, Scale, Tags, Barcode, FileCheck } from "lucide-react"
+import { Home, Package, Boxes, Users, Users2, ShoppingCart, Truck, BarChart3, CalendarDays, Wrench, ShieldCheck, FileSignature, CreditCard, Hammer, Wallet, FileText, Target, Building2, PackageSearch, ClipboardList, Landmark, Scale, Tags, Barcode, FileCheck, CircleHelp } from "lucide-react"
 import { MODULOS } from "@/lib/permissoes"
 
 // Extraído de app-sidebar.jsx para ser reaproveitado também pela busca
@@ -9,6 +9,7 @@ export const NAV_GROUPS = [
     label: null,
     items: [
       { title: "Início", url: "/", icon: Home, modulo: MODULOS.DASHBOARD, accent: "var(--signal)" },
+      { title: "Ajuda e primeiros passos", url: "/ajuda", icon: CircleHelp, modulo: MODULOS.DASHBOARD, accent: "var(--signal)" },
     ],
   },
   {

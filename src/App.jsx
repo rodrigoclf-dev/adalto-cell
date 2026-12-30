@@ -41,6 +41,7 @@ const Fornecedores = lazy(() => import("@/pages/fornecedores").then((modulo) => 
 const Reposicao = lazy(() => import("@/pages/reposicao").then((modulo) => ({ default: modulo.Reposicao })))
 const Inventario = lazy(() => import("@/pages/inventario").then((modulo) => ({ default: modulo.Inventario })))
 const Etiquetas = lazy(() => import("@/pages/etiquetas").then((modulo) => ({ default: modulo.Etiquetas })))
+const Ajuda = lazy(() => import("@/pages/ajuda").then((modulo) => ({ default: modulo.Ajuda })))
 const DadosFiscais = lazy(() => import("@/pages/dados-fiscais").then((modulo) => ({ default: modulo.DadosFiscais })))
 const Orcamentos = lazy(() => import("@/pages/orcamentos").then((modulo) => ({ default: modulo.Orcamentos })))
 const Comissoes = lazy(() => import("@/pages/comissoes").then((modulo) => ({ default: modulo.Comissoes })))
@@ -257,6 +258,7 @@ function App() {
                           </RequerPermissao>
                         }
                       />
+                      <Route path="/ajuda" element={<Ajuda />} />
                       <Route
                         path="/dados-fiscais"
                         element={
