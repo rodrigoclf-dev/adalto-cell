@@ -170,6 +170,10 @@ export function Produtos({ produtos, setProdutos }) {
   const [marcaAtiva, setMarcaAtiva] = useState("Todos")
   const [categorias, setCategorias] = useState([])
   const [ordenacao, setOrdenacao] = useState("nome")
+  // Mostra 50 por vez: cada linha tem menu e janela de excluir, 400 de uma vez travava a tela
+  const POR_VEZ = 50
+  const [limite, setLimite] = useState(POR_VEZ)
+  useEffect(() => { setLimite(POR_VEZ) }, [busca, categoriaAtiva, marcaAtiva, ordenacao])
   const { custoVisivel } = useCustoVisibility()
   const { empresaId } = useEmpresa()
   const [searchParams] = useSearchParams()
@@ -494,7 +498,7 @@ export function Produtos({ produtos, setProdutos }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {produtosFiltrados.map((produto) => (
+              {produtosFiltrados.slice(0, limite).map((produto) => (
                 <TableRow key={produto.id}>
                   <TableCell data-label="Produto" className="font-medium">
                     {produto.nome}
@@ -575,6 +579,16 @@ export function Produtos({ produtos, setProdutos }) {
               )}
             </TableBody>
           </Table>
+          {produtosFiltrados.length > limite && (
+            <div className="flex flex-col items-center gap-1 border-t border-border py-4">
+              <Button variant="outline" onClick={() => setLimite((l) => l + POR_VEZ * 2)}>
+                Mostrar mais {Math.min(POR_VEZ * 2, produtosFiltrados.length - limite)} produtos
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Mostrando {limite} de {produtosFiltrados.length}. Pra achar um produto, use a busca ou as categorias.
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

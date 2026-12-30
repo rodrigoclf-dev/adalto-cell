@@ -300,6 +300,10 @@ export function Clientes({ clientes, setClientes, vendas: vendasMemoria = [] }) 
   const [busca, setBusca] = useState("")
   const [filtroTipo, setFiltroTipo] = useState("todos")
   const [modoOrdem, setModoOrdem] = useState("nome") // "nome" | "retorno"
+  // Mostra 50 por vez: cada linha tem menu e janela de excluir, todos de uma vez travava a tela
+  const POR_VEZ = 50
+  const [limite, setLimite] = useState(POR_VEZ)
+  useEffect(() => { setLimite(POR_VEZ) }, [busca, filtroTipo, modoOrdem])
   const [editando, setEditando] = useState(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const navigate = useNavigate()
@@ -419,11 +423,12 @@ export function Clientes({ clientes, setClientes, vendas: vendasMemoria = [] }) 
         if (diff !== 0) return diff
         return (analisesPorCliente[b.id].diasDesdeUltima ?? -1) - (analisesPorCliente[a.id].diasDesdeUltima ?? -1)
       })
-    grupos = { "Por prioridade de retorno": ordenadosPorRetorno }
+    grupos = { "Por prioridade de retorno": ordenadosPorRetorno.slice(0, limite) }
   } else {
     grupos = clientesFiltrados
       .slice()
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+      .slice(0, limite)
       .reduce((acc, cliente) => {
         const letra = cliente.nome[0]?.toUpperCase() ?? "#"
         if (!acc[letra]) acc[letra] = []
@@ -591,6 +596,16 @@ export function Clientes({ clientes, setClientes, vendas: vendasMemoria = [] }) 
           ))
         )}
       </div>
+      {clientesFiltrados.length > limite && (
+        <div className="flex flex-col items-center gap-1">
+          <Button variant="outline" onClick={() => setLimite((l) => l + POR_VEZ * 2)}>
+            Mostrar mais {Math.min(POR_VEZ * 2, clientesFiltrados.length - limite)} clientes
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            Mostrando {limite} de {clientesFiltrados.length}. Pra achar alguém, use a busca.
+          </span>
+        </div>
+      )}
 
       <ClientFormDialog
         onEditClient={handleEditClient}

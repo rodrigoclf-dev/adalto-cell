@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600..800;1,9..144,600..800&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -1348,3 +1348,228 @@ body { font-size: 14px; }
   border-radius: .375rem !important;
 }
 .app-main .kpi-icon { border-radius: .3rem !important; }
+
+
+/* ============================================================
+   ESTILO PREMIUM (31/12/2026) — mesmo jeito do Na Brasa, com a
+   cor da Oficina Tech (ciano). Cantos bem arredondados, títulos
+   grandes em Fraunces (serifa macia), resto em Manrope, cartões
+   de vidro escuros com luz em cima, botão principal em degradê
+   com texto escuro, nome em itálico brilhando no Início.
+   Substitui os blocos "cantos retos" e "neon" acima.
+   ============================================================ */
+:root {
+  --raio: 16px;
+  --radius: 0.75rem;
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
+  --acento: hsl(196 90% 44%);
+  --acento-2: hsl(176 70% 40%);
+  --mel: hsl(186 80% 38%);
+}
+.dark {
+  --app-base: hsl(210 32% 5.5%);
+  --background: hsl(210 32% 5.5%);
+  --foreground: hsl(195 35% 92%);
+  --card: hsl(208 26% 10%);
+  --card-foreground: hsl(195 35% 92%);
+  --popover: hsl(208 26% 10%);
+  --popover-foreground: hsl(195 35% 92%);
+  --muted: hsl(206 22% 14%);
+  --muted-foreground: hsl(203 18% 62%);
+  --border: hsl(200 26% 20% / .75);
+  --input: hsl(200 24% 22%);
+  --primary: hsl(188 88% 54%);
+  --primary-foreground: hsl(205 50% 7%);
+  --ring: hsl(188 88% 54%);
+  --signal: hsl(188 88% 54%);
+  --signal-2: hsl(170 80% 58%);
+  --accent: hsl(200 30% 15%);
+  --accent-foreground: hsl(180 80% 78%);
+  --sidebar: hsl(210 32% 6%);
+  --sidebar-foreground: hsl(198 22% 78%);
+  --sidebar-primary: hsl(188 88% 54%);
+  --sidebar-primary-foreground: hsl(205 50% 7%);
+  --sidebar-accent: hsl(205 26% 12%);
+  --sidebar-accent-foreground: hsl(195 35% 95%);
+  --sidebar-border: hsl(200 26% 14%);
+  --erp-ativo-bg: hsl(188 88% 54% / .1);
+  --erp-ativo-fg: hsl(180 85% 72%);
+  --acento: hsl(188 88% 54%);
+  --acento-2: hsl(170 80% 58%);
+  --mel: hsl(168 90% 78%);
+  --shadow-color: 210 60% 2%;
+}
+
+/* ---------- fontes ---------- */
+body {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .font-display, .dash-hero-figure {
+  font-family: "Fraunces", Georgia, serif !important;
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  letter-spacing: -0.015em !important;
+}
+.app-main h1 {
+  font-size: clamp(1.85rem, 3vw, 2.5rem) !important;
+  line-height: 1.1 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+}
+.app-main h2 { font-weight: 700; }
+.lg-eyebrow, .dash-hero-kicker { font-size: .78rem; }
+/* nome no Início em itálico brilhando */
+.nome-destaque {
+  font-style: italic;
+  background: linear-gradient(100deg, var(--mel) 0%, var(--acento) 50%, var(--acento-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-right: .08em;
+}
+.dash-hero-figure {
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em !important;
+}
+
+/* ---------- cantos arredondados (desfaz os cantos retos) ---------- */
+.lg-glass, .dark .lg-glass, .lg-solid, .dark .lg-solid,
+.glass-panel, .card-glow, .dark .card-glow,
+.dash-hero, .dash-orb, .dash-attention, .dash-hero-actions, .dark .dash-hero-actions,
+.sales-summary-panel, .sales-filterbar, .os-stage, .os-col, .os-card,
+[data-slot="card"] {
+  border-radius: var(--raio) !important;
+}
+.app-main .rounded-xl, .app-main .rounded-2xl, .app-main .rounded-3xl { border-radius: var(--raio) !important; }
+.app-main .kpi, .app-main .rounded-lg,
+.dash-activity-row, .dash-attention-row, .dash-attention-row ~ a, .app-main a.group,
+.sales-entry, .sales-summary-metric, .sales-entry-details-actions, .os-col-vazia {
+  border-radius: 12px !important;
+}
+.app-main .rounded-md { border-radius: 10px; }
+.app-main .kpi-icon { border-radius: 10px !important; }
+.app-main .rounded-full[class*="px-"],
+.app-main .rounded-full[class*="pl-"],
+.margem-chip, .os-tempo, .os-col-count, .dash-hero-status,
+.app-main button.rounded-full.border {
+  border-radius: 999px !important;
+}
+[data-slot="button"] { border-radius: 12px !important; }
+[data-slot="button"][data-size="icon"], .app-topbar [data-slot="button"] { border-radius: 999px !important; }
+.app-main input, .app-main textarea, .app-main [data-slot="select-trigger"],
+[data-slot="dialog-content"] input, [data-slot="dialog-content"] textarea, [data-slot="dialog-content"] [data-slot="select-trigger"] {
+  border-radius: 12px !important;
+}
+.app-main [role="tablist"] { border-radius: 12px; }
+.app-main [role="tab"] { border-radius: 9px; }
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"] { border-radius: 22px !important; }
+[data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"] { border-radius: 14px !important; }
+.app-sidebar [data-sidebar="menu-button"] { border-radius: 12px; height: 2.3rem; }
+
+/* ---------- botão principal: degradê com texto escuro ---------- */
+[data-slot="button"].bg-\[var\(--signal\)\],
+.dark [data-slot="button"].bg-\[var\(--signal\)\] {
+  background: linear-gradient(135deg, var(--mel), var(--acento) 55%, var(--acento-2)) !important;
+  color: hsl(205 50% 7%) !important;
+  font-weight: 700;
+  box-shadow: 0 1px 0 hsl(0 0% 100% / .35) inset, 0 10px 26px -12px var(--acento) !important;
+  transition: transform .25s var(--curva), box-shadow .25s var(--curva), filter .2s;
+}
+:root [data-slot="button"].bg-\[var\(--signal\)\] { color: #fff !important; }
+.dark [data-slot="button"].bg-\[var\(--signal\)\] { color: hsl(205 50% 7%) !important; }
+[data-slot="button"].bg-\[var\(--signal\)\]:hover { transform: translateY(-1px); filter: brightness(1.06); }
+[data-slot="button"].bg-\[var\(--signal\)\] svg { color: inherit; }
+
+/* ======================= ESCURO ======================= */
+/* fundo liso com duas luzes suaves (sem grade) */
+.dark #root {
+  background-color: var(--app-base);
+  background-image:
+    radial-gradient(1300px 760px at 88% -18%, hsl(190 80% 30% / .26), transparent 60%),
+    radial-gradient(1000px 680px at -8% 112%, hsl(172 70% 24% / .22), transparent 60%);
+  background-size: auto;
+  background-attachment: fixed;
+}
+
+/* topo discreto */
+.dark .app-topbar {
+  background: hsl(210 32% 6% / .82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid hsl(200 26% 16% / .8);
+  box-shadow: none;
+}
+
+/* menu lateral: mesmo tom do fundo, item ativo com contorno ciano */
+.dark .app-sidebar [data-sidebar="sidebar"] {
+  background: linear-gradient(180deg, hsl(208 30% 7.5%), hsl(210 34% 5%));
+}
+.dark .app-sidebar [data-slot="sidebar-container"] {
+  border-right: 1px solid hsl(200 26% 14%);
+  box-shadow: none;
+}
+.dark .app-sidebar [data-sidebar="menu-button"][data-active="true"] {
+  background: var(--erp-ativo-bg) !important;
+  color: var(--erp-ativo-fg) !important;
+  box-shadow: inset 0 0 0 1px hsl(188 88% 54% / .35) !important;
+  text-shadow: none;
+}
+.dark .app-sidebar [data-sidebar="menu-button"][data-active="true"] svg { filter: none; color: var(--erp-ativo-fg); }
+
+/* cartões de vidro cor de grafite com luz em cima (sem desfoque: mais leve) */
+.dark .lg-glass, .dark .lg-solid, .dark .glass-panel, .dark .card-glow,
+.dark .dash-hero, .dark .dash-orb, .dark .dash-attention, .dark .dash-hero-actions,
+.dark .sales-summary-panel, .dark .sales-filterbar, .dark .os-stage, .dark .os-col, .dark .os-card,
+.dark [data-slot="card"] {
+  background: linear-gradient(160deg, hsl(206 26% 12% / .94), hsl(210 28% 7.5% / .93)) !important;
+  border: 1px solid hsl(200 26% 20% / .75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 1px 0 hsl(180 100% 90% / .05) inset, 0 24px 48px -24px hsl(210 60% 2% / .9) !important;
+  transition: transform .45s var(--curva), border-color .3s, box-shadow .45s var(--curva);
+}
+.dark .lg-glass:hover, .dark .lg-solid:hover, .dark [data-slot="card"]:hover, .dark .dash-orb:hover, .dark .os-card:hover {
+  border-color: hsl(188 80% 50% / .4) !important;
+  box-shadow: 0 1px 0 hsl(180 100% 90% / .07) inset, 0 30px 50px -24px hsl(190 80% 25% / .5) !important;
+}
+.dark .dash-orb:hover, .dark .os-card:hover, .dark .app-main a.group:hover { transform: translateY(-2px); }
+.dark .dash-hero::after {
+  display: block !important;
+  background: radial-gradient(circle, hsl(185 90% 50% / .12), transparent 70%) !important;
+}
+
+/* números grandes com brilho ciano */
+.dark .dash-hero-figure, .dark .text-gradient-signal {
+  background: linear-gradient(100deg, var(--mel), var(--acento) 55%, var(--acento-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: none;
+}
+.dark .dash-rail-bar > span { background: linear-gradient(90deg, var(--acento), var(--acento-2)); box-shadow: none; }
+
+/* tabelas */
+.dark .app-main thead tr { background: hsl(205 24% 11% / .8); }
+.dark .app-main thead th { color: var(--muted-foreground); }
+.dark .app-main tbody tr:hover { background: hsl(188 80% 50% / .05); }
+
+/* abas e filtros ativos sem neon */
+.dark .app-main [role="tab"][aria-selected="true"],
+.dark .app-main button.bg-primary { box-shadow: none; }
+
+/* campos */
+.dark .app-main input, .dark .app-main textarea, .dark .app-main [data-slot="select-trigger"] {
+  background-color: hsl(208 26% 9% / .7);
+}
+.dark .app-main input:focus-visible, .dark .app-main textarea:focus-visible {
+  box-shadow: 0 0 0 3px hsl(188 88% 54% / .16) !important;
+  border-color: hsl(188 88% 54% / .55) !important;
+}
+
+/* janelas */
+.dark [data-slot="dialog-content"], .dark [data-slot="alert-dialog-content"], .dark [data-slot="sheet-content"] {
+  background: linear-gradient(160deg, hsl(206 26% 11.5%), hsl(210 30% 7%));
+  border-color: hsl(200 26% 22% / .8);
+  box-shadow: 0 1px 0 hsl(180 100% 90% / .05) inset, 0 40px 80px -24px hsl(210 60% 2% / .95);
+}

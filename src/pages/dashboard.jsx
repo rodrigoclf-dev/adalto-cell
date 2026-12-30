@@ -397,7 +397,7 @@ export function Dashboard({ setVendas, setProdutos }) {
           <p className="lg-eyebrow">Visão geral</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
             {saudacao()}
-            {primeiroNome ? `, ${primeiroNome}` : ""} 👋
+            {primeiroNome ? <>, <span className="nome-destaque">{primeiroNome}</span></> : ""}
           </h1>
         </div>
         <p className="lg-date text-sm text-muted-foreground">
