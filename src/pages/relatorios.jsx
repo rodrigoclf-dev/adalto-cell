@@ -275,9 +275,15 @@ export function Relatorios({ vendas, setVendas, compras, setCompras, despesas, s
     localStorage.setItem("relatorios-aba", nova)
   }
 
+  // A "Visão geral" carrega tudo de todas as vendas; só busca quando essa aba é aberta.
+  const [visaoCarregada, setVisaoCarregada] = useState(false)
   useEffect(() => {
-    carregarTudo()
-  }, [])
+    if (aba === "visao" && !visaoCarregada) {
+      setVisaoCarregada(true)
+      carregarTudo()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aba])
 
   async function carregarTudo() {
     setCarregando(true)

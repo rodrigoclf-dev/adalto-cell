@@ -13,6 +13,19 @@ try {
   if (escolha === '1' || (escolha !== '0' && (fraco || poucoMovimento))) document.documentElement.classList.add('leve')
 } catch { /* sem armazenamento: segue normal */ }
 
+// Depois de publicar uma versão nova, quem estava com o site aberto pede
+// arquivos da versão velha (que não existem mais) e a tela fica parada.
+// Quando isso acontece, recarrega a página uma vez pra pegar a versão nova.
+window.addEventListener('vite:preloadError', (evento) => {
+  try {
+    const ultima = Number(sessionStorage.getItem('recarregou-versao') || 0)
+    if (Date.now() - ultima < 30000) return // evita ficar recarregando sem parar
+    sessionStorage.setItem('recarregou-versao', String(Date.now()))
+  } catch { /* sem armazenamento: recarrega mesmo assim */ }
+  evento.preventDefault()
+  window.location.reload()
+})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

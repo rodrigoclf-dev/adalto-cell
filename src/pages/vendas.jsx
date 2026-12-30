@@ -155,6 +155,9 @@ function SummaryMetric({ label, valor, detail }) {
 
 function SaleEntry({ venda, onDelete, onPrint, linkZap, podeEditar, onDevolver, onCancelar, onEntregue }) {
   const [expandido, setExpandido] = useState(false)
+  // Só monta os detalhes depois de abrir uma vez (lista mais leve)
+  const [jaAbriu, setJaAbriu] = useState(false)
+  if (expandido && !jaAbriu) setJaAbriu(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const { custoVisivel } = useCustoVisibility()
   const qtdItens = venda.itens.length
@@ -243,6 +246,7 @@ function SaleEntry({ venda, onDelete, onPrint, linkZap, podeEditar, onDevolver, 
           }`}
         >
           <div className="overflow-hidden">
+            {jaAbriu && (
             <div className="sales-entry-details space-y-1 pb-3.5">
               <div className="flex flex-wrap items-center gap-2 pb-1 md:hidden">
                 <SituacaoBadge situacao={venda.situacao} />
@@ -306,6 +310,7 @@ function SaleEntry({ venda, onDelete, onPrint, linkZap, podeEditar, onDevolver, 
                 </Button>
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>
@@ -349,6 +354,10 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
   const [limiteDesconto, setLimiteDesconto] = useState(0)
   const [devolucao, setDevolucao] = useState(null) // { venda, cancelamento }
   const [filtroSituacao, setFiltroSituacao] = useState("todas")
+  // Mostra poucos dias por vez (com ~1000 vendas a tela travava)
+  const DIAS_POR_VEZ = 7
+  const [diasVisiveis, setDiasVisiveis] = useState(DIAS_POR_VEZ)
+  useEffect(() => { setDiasVisiveis(DIAS_POR_VEZ) }, [busca, filtroSituacao])
 
   useEffect(() => {
     if (!operador) return
@@ -688,6 +697,8 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
       return acc
     }, {})
   const chavesDias = Object.keys(gruposMap).sort((a, b) => b.localeCompare(a))
+  const diasMostrados = chavesDias.slice(0, diasVisiveis)
+  const vendasEscondidas = chavesDias.slice(diasVisiveis).reduce((s, k) => s + gruposMap[k].length, 0)
 
   if (carregando) {
     return <p className="text-muted-foreground">Carregando vendas...</p>
@@ -812,7 +823,7 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
         {chavesDias.length === 0 ? (
           <div className="sales-empty-state px-6 py-16 text-center"><ShoppingCart className="mx-auto mb-3 h-6 w-6 text-muted-foreground/55" /><p className="font-medium">Nenhuma venda encontrada</p><p className="mt-1 text-sm text-muted-foreground">Tente outra busca ou registre uma nova venda.</p></div>
         ) : (
-          chavesDias.map((chave) => {
+          diasMostrados.map((chave) => {
             const vendasDoDia = gruposMap[chave]
             const totalDia = vendasDoDia.reduce((acc, v) => acc + v.total, 0)
 
@@ -876,6 +887,16 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
           })
         )}
       </div>
+      {vendasEscondidas > 0 && (
+        <div className="flex flex-col items-center gap-1">
+          <Button variant="outline" onClick={() => setDiasVisiveis((d) => d + DIAS_POR_VEZ)}>
+            Mostrar mais {Math.min(DIAS_POR_VEZ, chavesDias.length - diasVisiveis)} dias
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            Faltam {vendasEscondidas} venda{vendasEscondidas > 1 ? "s" : ""} mais antiga{vendasEscondidas > 1 ? "s" : ""}. Pra achar uma venda velha, use a busca.
+          </span>
+        </div>
+      )}
       <DevolucaoDialog
         venda={devolucao?.venda}
         cancelamento={devolucao?.cancelamento}
