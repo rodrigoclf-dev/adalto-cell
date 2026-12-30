@@ -24,11 +24,17 @@ import {
   Columns3,
   LayoutList,
   ChevronDown,
+  UserCog,
+  CalendarClock,
+  ShieldCheck,
+  RotateCcw,
 } from "lucide-react"
 import {
   OSFormDialog,
   STATUS_LISTA,
+  somaItensOS,
 } from "@/components/os-form-dialog"
+import { registrarSaida } from "@/lib/estoque"
 import { PixCobrancaDialog } from "@/components/pix-cobranca-dialog"
 import { supabase } from "@/lib/supabase"
 import { registrarAuditoria } from "@/lib/auditoria"
@@ -94,6 +100,16 @@ function paraFront(row) {
     entregueEm: row.entregue_em,
     rastreio: row.rastreio,
     orcamentoResposta: row.orcamento_resposta,
+    tecnicoId: row.tecnico_id ?? null,
+    previsaoEntrega: row.previsao_entrega ?? null,
+    imei: row.imei ?? "",
+    senhaAparelho: row.senha_aparelho ?? "",
+    acessorios: row.acessorios ?? "",
+    checklist: Array.isArray(row.checklist) ? row.checklist : [],
+    itens: Array.isArray(row.itens) ? row.itens : [],
+    garantiaDias: row.garantia_dias ?? null,
+    garantiaAte: row.garantia_ate ?? null,
+    osOrigemId: row.os_origem_id ?? null,
   }
 }
 
@@ -109,8 +125,31 @@ function paraBanco(os) {
     valor_final: os.valorFinal,
     status: os.status,
     entregue_em: os.entregueEm ?? null,
+    tecnico_id: os.tecnicoId ?? null,
+    previsao_entrega: os.previsaoEntrega ?? null,
+    imei: os.imei || null,
+    senha_aparelho: os.senhaAparelho || null,
+    acessorios: os.acessorios || null,
+    checklist: os.checklist ?? [],
+    itens: os.itens ?? [],
+    garantia_dias: os.garantiaDias ?? null,
+    garantia_ate: os.garantiaAte ?? null,
+    os_origem_id: os.osOrigemId ?? null,
   }
 }
+
+function hojeISO() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+function somarDias(dias) {
+  const d = new Date()
+  d.setDate(d.getDate() + dias)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+const dataCurta = (iso) => (iso ? new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "")
 
 // Etapas do quadro (na ordem em que o aparelho anda pela bancada)
 const ETAPAS = [
@@ -162,7 +201,12 @@ function OSCard({
   podeExcluir,
   podeEntregar,
   esmaecido = false,
+  nomeTecnico,
+  onRetorno,
 }) {
+  const ativa = os.status !== "Entregue" && os.status !== "Cancelado"
+  const atrasada = ativa && os.previsaoEntrega && os.previsaoEntrega < hojeISO()
+  const naGarantia = os.status === "Entregue" && os.garantiaAte && os.garantiaAte >= hojeISO()
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const config =
@@ -228,6 +272,40 @@ function OSCard({
               <Phone className="h-3 w-3" />
               {os.clienteTelefone}
             </p>
+          )}
+
+          {(nomeTecnico || os.previsaoEntrega || os.osOrigemId || os.itens?.length > 0) && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {nomeTecnico && (
+                <span className="flex items-center gap-1"><UserCog className="h-3 w-3" />{nomeTecnico}</span>
+              )}
+              {os.previsaoEntrega && ativa && (
+                <span className={`flex items-center gap-1 ${atrasada ? "font-semibold text-red-500" : ""}`}>
+                  <CalendarClock className="h-3 w-3" />
+                  {atrasada ? `Atrasada (era ${dataCurta(os.previsaoEntrega)})` : `Entrega ${dataCurta(os.previsaoEntrega)}`}
+                </span>
+              )}
+              {os.itens?.length > 0 && (
+                <span className="flex items-center gap-1"><Package className="h-3 w-3" />{os.itens.length} {os.itens.length === 1 ? "item" : "itens"}</span>
+              )}
+              {os.osOrigemId && (
+                <span className="flex items-center gap-1 font-medium text-amber-500"><RotateCcw className="h-3 w-3" />Garantia da OS #{os.osOrigemId}</span>
+              )}
+            </div>
+          )}
+
+          {os.status === "Entregue" && os.garantiaAte && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className={`flex items-center gap-1 ${naGarantia ? "text-emerald-500" : "text-muted-foreground"}`}>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {naGarantia ? `Na garantia até ${dataCurta(os.garantiaAte)}` : `Garantia acabou em ${dataCurta(os.garantiaAte)}`}
+              </span>
+              {naGarantia && onRetorno && podeEditar && (
+                <button type="button" className="font-semibold text-primary hover:underline" onClick={() => onRetorno(os)}>
+                  Voltou com defeito
+                </button>
+              )}
+            </div>
           )}
 
           {os.orcamentoResposta && os.status !== "Entregue" && (
@@ -298,8 +376,7 @@ function OSCard({
               </span>
 
               <p className="font-mono-num text-sm font-semibold">
-                R 
-                {(os.status === "Entregue"
+                R$ {(os.status === "Entregue"
                   ? os.valorFinal
                   : os.valorOrcado
                 ).toLocaleString("pt-BR")}
@@ -350,7 +427,8 @@ export function Assistencia({
   setVendas,
 }) {
   const { empresaId } = useEmpresa()
-  const { operador } = useOperador()
+  const { operador, equipe = [] } = useOperador()
+  const nomeDoTecnico = (id) => (id ? equipe.find((m) => m.usuario_id === id)?.nome_exibicao ?? null : null)
 
   const podeEditar = temPermissao(
     operador?.papel,
@@ -382,6 +460,8 @@ export function Assistencia({
     () => localStorage.getItem("os-visao") || "quadro"
   )
   const [etapaFiltro, setEtapaFiltro] = useState(null)
+  const [produtosOS, setProdutosOS] = useState([])
+  const [servicosOS, setServicosOS] = useState([])
   const [verTodasEntregues, setVerTodasEntregues] = useState(false)
 
   function trocarVisao(nova) {
@@ -413,6 +493,8 @@ export function Assistencia({
       clientesRes,
       ordensRes,
       configRes,
+      produtosRes,
+      servicosRes,
     ] = await Promise.all([
       supabase.from("clientes").select("*"),
 
@@ -426,11 +508,35 @@ export function Assistencia({
       supabase
         .from("configuracoes")
         .select(
-          "nome_loja, cidade, chave_pix"
+          "nome_loja, cidade, chave_pix, garantia_padrao_dias"
         )
         .eq("empresa_id", empresaId)
         .maybeSingle(),
+
+      supabase
+        .from("produtos")
+        .select("id, nome, modelo, preco, preco_custo, estoque")
+        .order("nome"),
+
+      supabase
+        .from("servicos")
+        .select("id, nome, preco")
+        .order("nome"),
     ])
+
+    setProdutosOS(
+      (produtosRes.data ?? []).map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        modelo: p.modelo,
+        preco: Number(p.preco) || 0,
+        precoCusto: Number(p.preco_custo) || 0,
+        estoque: p.estoque,
+      }))
+    )
+    setServicosOS(
+      (servicosRes.data ?? []).map((s) => ({ id: s.id, nome: s.nome, preco: Number(s.preco) || 0 }))
+    )
 
     if (
       clientesRes.error ||
@@ -457,6 +563,7 @@ export function Assistencia({
         nomeLoja: configRes.data.nome_loja,
         cidade: configRes.data.cidade,
         chavePix: configRes.data.chave_pix,
+        garantiaDias: configRes.data.garantia_padrao_dias ?? 90,
       })
     }
 
@@ -540,6 +647,11 @@ export function Assistencia({
             valorFinal: valorCobrado,
             entregueEm:
               new Date().toISOString(),
+            // Garantia começa a contar na entrega.
+            garantiaAte:
+              osAtualizada.garantiaDias > 0
+                ? somarDias(osAtualizada.garantiaDias)
+                : null,
           }
         : osAtualizada
 
@@ -644,27 +756,74 @@ export function Assistencia({
       return false
     }
 
+    // Pacote 5: com peças/serviços lançados na OS, cada um vira um item da
+    // venda (peças saem do estoque). Sem itens, continua como antes: um item só.
+    const itensOS = (os.itens ?? []).filter((i) => i.nome && Number(i.quantidade) > 0)
+    const somaOS = somaItensOS(itensOS)
+    const sobra = Math.round((Number(os.valorFinal) - somaOS) * 100) / 100
+    // Cobrou menos que a soma: abaixa tudo na mesma proporção (desconto).
+    const fator = somaOS > 0 && sobra < 0 ? Number(os.valorFinal) / somaOS : 1
+    const linhasVenda = itensOS.length
+      ? itensOS.map((i) => ({
+          produtoId: i.tipo === "peca" ? i.produtoId : null,
+          // Serviço/descrição livre ficam como "Conserto - aparelho: ..." pra Agenda e
+          // Vendas continuarem reconhecendo a venda como conserto.
+          nome: i.tipo === "peca" ? i.nome : `Conserto - ${os.aparelho}: ${i.nome}`,
+          preco: Math.round(Number(i.preco) * fator * 100) / 100,
+          custoUnitario: i.tipo === "peca" ? Number(i.custo) || 0 : 0,
+          quantidade: Number(i.quantidade),
+        })).concat(
+          // Cobrou mais que a soma: a diferença vira mão de obra do conserto.
+          sobra > 0
+            ? [{ produtoId: null, nome: `Conserto - ${os.aparelho}`, preco: sobra, custoUnitario: 0, quantidade: 1 }]
+            : []
+        )
+      : [
+          {
+            produtoId: null,
+            nome: `Conserto - ${os.aparelho}`,
+            preco: os.valorFinal,
+            custoUnitario: os.valorOrcado,
+            quantidade: 1,
+          },
+        ]
+
     const { error: erroItem } =
       await supabase
         .from("venda_itens")
-        .insert({
-          venda_id: vendaCriada.id,
-          produto_id: null,
-          nome_produto:
-            `Conserto - ${os.aparelho}`,
-          preco_unitario:
-            os.valorFinal,
-          custo_unitario:
-            os.valorOrcado,
-          quantidade: 1,
-          empresa_id: empresaId,
-        })
+        .insert(
+          linhasVenda.map((l) => ({
+            venda_id: vendaCriada.id,
+            produto_id: l.produtoId,
+            nome_produto: l.nome,
+            preco_unitario: l.preco,
+            custo_unitario: l.custoUnitario,
+            quantidade: l.quantidade,
+            empresa_id: empresaId,
+          }))
+        )
 
     if (erroItem) {
       alert(
         "Venda criada, mas houve erro ao salvar o item do conserto: " +
           erroItem.message
       )
+    }
+
+    const errosEstoque = []
+    for (const l of linhasVenda) {
+      if (!l.produtoId) continue
+      const { error: e } = await registrarSaida({
+        produtoId: l.produtoId,
+        quantidade: l.quantidade,
+        origemTipo: "venda",
+        origemId: vendaCriada.id,
+        observacao: `Peça usada na OS #${os.id}`,
+      })
+      if (e) errosEstoque.push(`${l.nome}: ${e}`)
+    }
+    if (errosEstoque.length) {
+      alert("Venda criada, mas não deu pra tirar do estoque:\n" + errosEstoque.join("\n"))
     }
 
     // Receita no Financeiro (antes o conserto entregue não aparecia lá).
@@ -721,18 +880,7 @@ export function Assistencia({
           clienteNome:
             cliente?.nome ??
             os.clienteNome,
-          itens: [
-            {
-              produtoId: null,
-              nome:
-                `Conserto - ${os.aparelho}`,
-              preco:
-                os.valorFinal,
-              custoUnitario:
-                os.valorOrcado,
-              quantidade: 1,
-            },
-          ],
+          itens: linhasVenda,
           total: Number(
             vendaCriada.total
           ),
@@ -754,17 +902,39 @@ export function Assistencia({
       telefone:
         cliente?.telefone ??
         os.clienteTelefone,
-      itens: [
-        {
-          nome:
-            `Conserto - ${os.aparelho}`,
-          preco:
-            os.valorFinal,
-          quantidade: 1,
-        },
-      ],
+      itens: linhasVenda.map((l) => ({ nome: l.nome, preco: l.preco, quantidade: l.quantidade })),
       data:
         vendaCriada.criado_em,
+    })
+  }
+
+  // Cliente voltou com defeito dentro da garantia: abre uma OS nova ligada à antiga, sem cobrar.
+  async function handleRetornoGarantia(os) {
+    if (!confirm(`Abrir uma OS de garantia pro ${os.aparelho} de ${os.clienteNome}? Ela começa sem valor.`)) return
+    await handleAddOS({
+      clienteId: os.clienteId,
+      clienteNome: os.clienteNome,
+      clienteTelefone: os.clienteTelefone,
+      aparelho: os.aparelho,
+      defeito: `Retorno em garantia da OS #${os.id}. Defeito: `,
+      observacoes: null,
+      valorOrcado: 0,
+      valorFinal: 0,
+      status: "Aguardando avaliação",
+      tecnicoId: os.tecnicoId,
+      imei: os.imei,
+      senhaAparelho: os.senhaAparelho,
+      checklist: [],
+      itens: [],
+      garantiaDias: 0,
+      osOrigemId: os.id,
+    })
+    registrarAuditoria({
+      acao: "garantia",
+      entidade: "ordem_servico",
+      entidadeId: os.id,
+      entidadeNome: `Retorno em garantia — ${os.clienteNome} — ${os.aparelho}`,
+      empresaId,
     })
   }
 
@@ -941,6 +1111,8 @@ export function Assistencia({
       podeEditar={podeEditar}
       podeExcluir={podeExcluir}
       podeEntregar={podeEntregar}
+      nomeTecnico={nomeDoTecnico(os.tecnicoId)}
+      onRetorno={handleRetornoGarantia}
       {...extra}
     />
   )
@@ -988,6 +1160,10 @@ export function Assistencia({
 
         <OSFormDialog
           clientes={clientes}
+          produtos={produtosOS}
+          servicos={servicosOS}
+          equipe={equipe}
+          garantiaPadrao={configLoja?.garantiaDias ?? 90}
           onAddOS={handleAddOS}
         />
       </div>
@@ -1135,6 +1311,10 @@ export function Assistencia({
 
       <OSFormDialog
         clientes={clientes}
+        produtos={produtosOS}
+        servicos={servicosOS}
+        equipe={equipe}
+        garantiaPadrao={configLoja?.garantiaDias ?? 90}
         onEditOS={handleEditOS}
         osEditando={editando}
         open={dialogOpen}

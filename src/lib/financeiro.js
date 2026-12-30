@@ -264,3 +264,65 @@ export function calcularResumo({ despesas, receitas, parcelas }) {
     totalPendente: somaAbertos(todosAPagar) + somaAbertos(todosAReceber),
   }
 }
+
+// ============================================================
+// PACOTE 3 — edição, recorrência e "desfazer pagamento"
+// ============================================================
+
+/** Soma meses numa data "AAAA-MM-DD" sem pular pro mês seguinte (31/01 + 1 mês = 28/02). */
+export function somarMeses(dataISO, meses) {
+  const [a, m, d] = dataISO.split("-").map(Number)
+  const alvo = new Date(a, m - 1 + meses, 1)
+  const ultimoDia = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate()
+  alvo.setDate(Math.min(d, ultimoDia))
+  return `${alvo.getFullYear()}-${String(alvo.getMonth() + 1).padStart(2, "0")}-${String(alvo.getDate()).padStart(2, "0")}`
+}
+
+/** Cria o lançamento repetido todo mês (repeticoes vezes). Só o primeiro pode já vir pago. */
+export async function criarLancamentosRecorrentes({ empresaId, repeticoes = 1, dataVencimento, descricao, jaPago, ...resto }) {
+  const n = Math.max(1, Math.min(60, Number(repeticoes) || 1))
+  if (n === 1) {
+    const r = await criarLancamento({ empresaId, descricao, dataVencimento, jaPago, ...resto })
+    return { data: r.data ? [r.data] : [], error: r.error }
+  }
+  const base = dataVencimento || new Date().toISOString().slice(0, 10)
+  const criados = []
+  for (let i = 0; i < n; i++) {
+    const r = await criarLancamento({
+      empresaId,
+      ...resto,
+      descricao: `${descricao} (${i + 1}/${n})`,
+      dataVencimento: somarMeses(base, i),
+      jaPago: i === 0 ? jaPago : false,
+    })
+    if (r.error) return { data: criados, error: r.error }
+    criados.push(r.data)
+  }
+  return { data: criados, error: null }
+}
+
+export async function editarLancamento(id, { descricao, valor, categoria, formaPagamento, dataVencimento, jaPago }) {
+  const campos = {
+    descricao,
+    valor,
+    categoria,
+    forma_pagamento: formaPagamento,
+    data_vencimento: dataVencimento || null,
+    status: jaPago ? "Pago" : "Pendente",
+  }
+  if (!jaPago) campos.data_pagamento = null
+  const { data: atual } = await supabase.from("despesas").select("data_pagamento").eq("id", id).maybeSingle()
+  if (jaPago && !atual?.data_pagamento) campos.data_pagamento = new Date().toISOString()
+  const { data, error } = await supabase.from("despesas").update(campos).eq("id", id).select().single()
+  return { data: data ? lancamentoParaFront(data) : null, error: mensagemErro(error) }
+}
+
+export async function desfazerPagamento(id) {
+  const { data, error } = await supabase
+    .from("despesas")
+    .update({ status: "Pendente", data_pagamento: null })
+    .eq("id", id)
+    .select()
+    .single()
+  return { data: data ? lancamentoParaFront(data) : null, error: mensagemErro(error) }
+}

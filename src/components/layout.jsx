@@ -1,6 +1,6 @@
-import { Moon, Sun, LogOut, User, Crown, Loader2, Snowflake } from "lucide-react"
+import { Moon, Sun, LogOut, User, Crown, Loader2, Snowflake, Sparkles } from "lucide-react"
 import { FundoLoja, Luzinhas } from "@/components/fundo-loja"
-import { useNatal, salvarPreferenciaNatal } from "@/lib/natal"
+import { useFesta, salvarPreferenciaFesta, epocaDeFesta } from "@/lib/festas"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
@@ -14,7 +14,12 @@ export function Layout({ children }) {
   const { theme, toggleTheme } = useTheme()
   const { sair } = useAuth()
   const { operador, carregandoEquipe } = useOperador()
-  const natal = useNatal()
+  const festa = useFesta()
+  // Qual festa o botão liga/desliga: a da época, ou Ano Novo fora de época.
+  const festaDoBotao = festa ?? epocaDeFesta() ?? "anonovo"
+  const nomeFesta = festaDoBotao === "natal" ? "Natal" : "Ano Novo"
+  const IconeFesta = festaDoBotao === "natal" ? Snowflake : Sparkles
+  const corFesta = festaDoBotao === "natal" ? "text-[hsl(356_75%_58%)]" : "text-[hsl(44_92%_50%)]"
 
   if (carregandoEquipe) {
     return (
@@ -29,8 +34,8 @@ export function Layout({ children }) {
       <FundoLoja />
       <AppSidebar />
       <SidebarInset className="app-inset">
-        <header className="app-topbar trace-line sticky top-0 z-10 mx-2 mt-2 flex h-16 items-center gap-2 border border-border/60 bg-background/78 px-3 sm:gap-3 sm:px-5 lg:px-7 glass-panel sm:mx-3 sm:mt-3">
-          {natal && <Luzinhas className="absolute inset-x-4 -top-1 text-foreground" />}
+        <header className="app-topbar sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-5 lg:px-6">
+          {festa && <Luzinhas festa={festa} className="absolute inset-x-4 -top-1 text-foreground" />}
           <SidebarTrigger className="rounded-full transition-colors duration-150 hover:bg-accent hover:text-accent-foreground" />
           <GlobalSearch />
           {/* Identidade automática: quem está logado, ponto. Não é mais uma
@@ -49,11 +54,11 @@ export function Layout({ children }) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => salvarPreferenciaNatal(natal ? "desligado" : "ligado")}
-            title={natal ? "Desligar o clima de Natal" : "Ligar o clima de Natal"}
-            className={`rounded-full transition-colors duration-150 shrink-0 ${natal ? "text-[hsl(356_75%_58%)]" : "text-muted-foreground hover:text-foreground"}`}
+            onClick={() => salvarPreferenciaFesta(festa ? "desligado" : "ligado")}
+            title={festa ? `Desligar o clima de ${nomeFesta}` : `Ligar o clima de ${nomeFesta}`}
+            className={`rounded-full transition-colors duration-150 shrink-0 ${festa ? corFesta : "text-muted-foreground hover:text-foreground"}`}
           >
-            <Snowflake className="h-4 w-4" />
+            <IconeFesta className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground shrink-0">
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

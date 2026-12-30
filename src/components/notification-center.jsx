@@ -86,7 +86,7 @@ export function NotificationCenter() {
     const hoje = hojeISO()
 
     const [produtosRes, notasRes, configRes, vendasRes] = await Promise.all([
-      supabase.from("produtos").select("id, nome, estoque").lte("estoque", ESTOQUE_BAIXO),
+      supabase.from("produtos").select("id, nome, estoque, estoque_minimo"),
       supabase
         .from("notas_promissorias")
         .select("id, nome_devedor, valor, data_vencimento, status")
@@ -129,6 +129,8 @@ export function NotificationCenter() {
     // Estoque baixo / esgotado
     if (!produtosRes.error && produtosRes.data) {
       for (const produto of produtosRes.data) {
+        // cada produto pode ter o seu estoque mínimo; sem ele, vale o padrão
+        if (produto.estoque > (produto.estoque_minimo ?? ESTOQUE_BAIXO)) continue
         const esgotado = produto.estoque === 0
         lista.push({
           id: `produto-${produto.id}`,

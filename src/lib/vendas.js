@@ -27,6 +27,7 @@ export async function carregarVendasCompletas() {
       clienteId: row.cliente_id,
       clienteNome: nomes.get(row.cliente_id) ?? "Cliente removido",
       itens: (row.venda_itens ?? []).map((item) => ({
+        itemId: item.id,
         produtoId: item.produto_id,
         nome: item.nome_produto,
         preco: Number(item.preco_unitario),
@@ -36,6 +37,7 @@ export async function carregarVendasCompletas() {
       total: Number(row.total),
       formaPagamento: row.forma_pagamento,
       data: row.criado_em,
+      ...camposExtrasDaVenda(row),
     })),
     erro: null,
   }
@@ -45,7 +47,7 @@ export async function carregarVendasCompletas() {
  * Registra uma venda completa: venda + itens + receita no Financeiro + baixa de estoque + total do cliente.
  * itens = [{ produtoId (null p/ serviço), nome, preco, custoUnitario, quantidade }]
  */
-export async function registrarVenda({ empresaId, clienteId, clienteNome, formaPagamento, itens }) {
+export async function registrarVenda({ empresaId, clienteId, clienteNome, formaPagamento, itens, desconto = 0, orcamentoId = null, situacao = "concluida" }) {
   if (!empresaId) return { data: null, erro: "Empresa não identificada. Faça login novamente." }
   if (!clienteId) return { data: null, erro: "Escolha o cliente." }
   if (!itens?.length) return { data: null, erro: "Nenhum item." }
@@ -53,7 +55,10 @@ export async function registrarVenda({ empresaId, clienteId, clienteNome, formaP
 
   const { data: venda, error } = await supabase
     .from("vendas")
-    .insert({ cliente_id: clienteId, total, forma_pagamento: formaPagamento, empresa_id: empresaId })
+    .insert({
+      cliente_id: clienteId, total, forma_pagamento: formaPagamento, empresa_id: empresaId,
+      desconto: Math.max(0, Number(desconto) || 0), orcamento_id: orcamentoId, situacao,
+    })
     .select()
     .single()
   if (error) return { data: null, erro: "Erro ao registrar a venda: " + error.message }
@@ -121,4 +126,173 @@ export async function excluirVendaCompleta(venda) {
     await supabase.from("clientes").update({ total_compras: Math.max(0, Number(cli?.total_compras ?? 0) - Number(venda.total)) }).eq("id", venda.clienteId)
   }
   return { erro: null }
+}
+
+// ============================================================
+// PACOTE 1 — situação da venda, cancelamento e devolução
+// ============================================================
+
+export const SITUACOES_VENDA = {
+  concluida: { label: "Concluída", cor: "var(--success)" },
+  aguardando_entrega: { label: "Aguardando entrega", cor: "var(--stock)" },
+  entregue: { label: "Entregue", cor: "var(--signal)" },
+  cancelada: { label: "Cancelada", cor: "var(--destructive)" },
+  devolvida: { label: "Devolvida", cor: "var(--muted-foreground)" },
+}
+
+export const FORMAS_ESTORNO = {
+  dinheiro: "Dinheiro",
+  pix: "Pix",
+  cartao: "Estorno no cartão",
+  credito_loja: "Crédito / vale na loja",
+}
+
+/** Campos novos da venda (situação, vendedor, desconto, devolução). Usado por todas as telas. */
+export function camposExtrasDaVenda(row) {
+  const total = Number(row.total ?? 0)
+  const totalOriginal = row.total_original != null ? Number(row.total_original) : total
+  return {
+    situacao: row.situacao ?? "concluida",
+    vendedorId: row.vendedor_id ?? null,
+    desconto: Number(row.desconto ?? 0),
+    totalOriginal,
+    valorDevolvido: Math.max(0, totalOriginal - total),
+    orcamentoId: row.orcamento_id ?? null,
+  }
+}
+
+/** Venda que entra na conta de faturamento/ticket médio (cancelada não conta). */
+export function vendaConta(venda) {
+  return venda.situacao !== "cancelada"
+}
+
+export async function mudarSituacaoVenda(vendaId, situacao) {
+  if (!SITUACOES_VENDA[situacao]) return { erro: "Situação inválida." }
+  const { error } = await supabase.from("vendas").update({ situacao }).eq("id", vendaId)
+  return { erro: error ? "Erro ao mudar a situação: " + error.message : null }
+}
+
+/**
+ * Devolve itens de uma venda (ou cancela ela inteira).
+ * itensDevolver = [{ itemId, produtoId, nome, preco, quantidade }] (quantidade = quanto volta)
+ * Faz: registra a devolução, baixa a quantidade dos itens, diminui o total da
+ * venda (o valor antigo fica em total_original), devolve o estoque, acerta o
+ * Financeiro e o total gasto do cliente.
+ */
+export async function registrarDevolucao({ empresaId, venda, itensDevolver, motivo, formaEstorno, cancelamento = false }) {
+  if (!empresaId) return { data: null, erro: "Empresa não identificada. Faça login novamente." }
+  const itens = (itensDevolver ?? []).filter((i) => Number(i.quantidade) > 0)
+  if (!itens.length) return { data: null, erro: "Escolha pelo menos um item pra devolver." }
+  if (venda.situacao === "cancelada") return { data: null, erro: "Essa venda já foi cancelada." }
+
+  for (const i of itens) {
+    const original = venda.itens.find((v) => v.itemId === i.itemId)
+    if (!original || Number(i.quantidade) > Number(original.quantidade)) {
+      return { data: null, erro: `Quantidade de "${i.nome}" maior do que a vendida.` }
+    }
+  }
+
+  // No cancelamento devolve o total inteiro (evita sobrar centavo de arredondamento).
+  const valor = cancelamento
+    ? Number(venda.total)
+    : Math.round(Math.min(Number(venda.total), itens.reduce((s, i) => s + Number(i.preco) * Number(i.quantidade), 0)) * 100) / 100
+
+  const { data: dev, error } = await supabase
+    .from("devolucoes")
+    .insert({
+      empresa_id: empresaId,
+      venda_id: venda.id,
+      itens: itens.map((i) => ({ produtoId: i.produtoId ?? null, nome: i.nome, preco: Number(i.preco), quantidade: Number(i.quantidade) })),
+      valor,
+      motivo: motivo?.trim() || null,
+      forma_estorno: formaEstorno ?? null,
+      cancelamento,
+    })
+    .select()
+    .single()
+  if (error) return { data: null, erro: "Erro ao registrar a devolução: " + error.message }
+
+  const avisos = []
+
+  // Itens: diminui a quantidade vendida (assim relatórios e ranking ficam certos)
+  const novosItens = venda.itens.map((v) => {
+    const d = itens.find((i) => i.itemId === v.itemId)
+    return d ? { ...v, quantidade: Number(v.quantidade) - Number(d.quantidade) } : v
+  })
+  for (const i of itens) {
+    const novo = novosItens.find((v) => v.itemId === i.itemId)
+    const { error: e } = await supabase.from("venda_itens").update({ quantidade: novo.quantidade }).eq("id", i.itemId)
+    if (e) avisos.push(`item "${i.nome}" não foi atualizado`)
+  }
+
+  const novoTotal = cancelamento ? 0 : Math.max(0, Math.round((Number(venda.total) - valor) * 100) / 100)
+  const tudoDevolvido = novosItens.every((v) => Number(v.quantidade) <= 0)
+  const situacao = cancelamento ? "cancelada" : tudoDevolvido ? "devolvida" : venda.situacao
+  const totalOriginal = venda.totalOriginal ?? venda.total
+  const { error: erroVenda } = await supabase
+    .from("vendas")
+    .update({ total: novoTotal, total_original: totalOriginal, situacao })
+    .eq("id", venda.id)
+  if (erroVenda) avisos.push("o total da venda não foi atualizado")
+
+  // Estoque volta
+  for (const i of itens) {
+    if (!i.produtoId) continue
+    const { error: e } = await registrarEntrada({
+      produtoId: i.produtoId, quantidade: Number(i.quantidade), origemTipo: "devolucao",
+      origemId: `dev${dev.id}:${i.produtoId}`,
+      observacao: `${cancelamento ? "Cancelamento" : "Devolução"} da venda #${venda.id}`,
+    })
+    if (e) avisos.push(`estoque de "${i.nome}" não voltou`)
+  }
+
+  // Financeiro: venda fiado (a receber) só diminui o valor a receber;
+  // venda já paga gera uma saída de estorno (menos quando vira crédito na loja).
+  const { data: receita } = await supabase
+    .from("despesas")
+    .select("id, valor, status")
+    .eq("origem_tipo", "venda")
+    .eq("origem_id", String(venda.id))
+    .maybeSingle()
+  if (receita && receita.status === "Pendente") {
+    const { error: e } = await supabase
+      .from("despesas")
+      .update({ valor: Math.max(0, Number(receita.valor) - valor) })
+      .eq("id", receita.id)
+    if (e) avisos.push("o valor a receber no Financeiro não foi ajustado")
+  } else if (formaEstorno !== "credito_loja" && valor > 0) {
+    const { error: e } = await criarLancamentoAutomatico({
+      empresaId,
+      tipo: "despesa",
+      descricao: `${cancelamento ? "Cancelamento" : "Devolução"} da venda #${venda.id}${venda.clienteNome ? " — " + venda.clienteNome : ""}`,
+      valor,
+      categoria: "Devoluções",
+      formaPagamento: FORMAS_ESTORNO[formaEstorno] ?? formaEstorno ?? null,
+      status: "Pago",
+      origemTipo: "devolucao",
+      origemId: dev.id,
+    })
+    if (e) avisos.push("o estorno não entrou no Financeiro")
+  }
+
+  if (venda.clienteId && valor > 0) {
+    const { data: cli } = await supabase.from("clientes").select("total_compras").eq("id", venda.clienteId).maybeSingle()
+    await supabase.from("clientes").update({ total_compras: Math.max(0, Number(cli?.total_compras ?? 0) - valor) }).eq("id", venda.clienteId)
+  }
+
+  return {
+    data: { ...venda, itens: novosItens, total: novoTotal, totalOriginal, valorDevolvido: totalOriginal - novoTotal, situacao },
+    erro: null,
+    avisos,
+  }
+}
+
+/** Histórico de devoluções de uma venda. */
+export async function listarDevolucoes(vendaId) {
+  const { data, error } = await supabase
+    .from("devolucoes")
+    .select("*")
+    .eq("venda_id", vendaId)
+    .order("criado_em", { ascending: false })
+  return { data: data ?? [], erro: error?.message ?? null }
 }

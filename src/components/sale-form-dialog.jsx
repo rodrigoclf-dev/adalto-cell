@@ -10,9 +10,12 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Plus, Trash2, Search, ChevronsUpDown, UserRound, Users, UserPlus, ArrowLeft, Tag, Wallet, Wrench } from "lucide-react"
+import { LeitorCodigo } from "@/components/leitor-codigo"
+import { Plus, Trash2, Search, ChevronsUpDown, UserRound, Users, UserPlus, ArrowLeft, Tag, Wallet, Wrench, ShieldAlert, FileText, Truck } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
 import { supabase } from "@/lib/supabase"
 import { useEmpresa } from "@/contexts/empresa-context"
+import { listarListasPreco, precoNaLista } from "@/lib/precos"
 import {
   Select,
   SelectContent,
@@ -250,7 +253,10 @@ function ComboboxComBusca({
   )
 }
 
-export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, onClienteCriado, trigger, formaPagamentoPadrao = "dinheiro" }) {
+// limiteDesconto: % máximo de desconto de quem está logado (null = sem limite, Dono/Gerente).
+// modoOrcamento: mesmo formulário, mas salva um orçamento em vez de registrar a venda.
+// onPedirLiberacao: chamado quando o desconto passa do limite (vira orçamento pro gerente liberar).
+export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, onClienteCriado, trigger, formaPagamentoPadrao = "dinheiro", limiteDesconto = null, modoOrcamento = false, onPedirLiberacao }) {
   const { empresaId } = useEmpresa()
   const [open, setOpen] = useState(false)
   const [modo, setModo] = useState("cliente") // "cliente" | "avulso"
@@ -266,6 +272,25 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
   const [itens, setItens] = useState([{ tipo: "produto", itemId: "", quantidade: 1, precoUnitario: "" }])
   const [desconto, setDesconto] = useState("")
   const [valorRecebido, setValorRecebido] = useState("")
+  const [entregarDepois, setEntregarDepois] = useState(false)
+  const [validade, setValidade] = useState("")
+  const [observacao, setObservacao] = useState("")
+  // Lista de preço (Pacote 4): "" = preço normal.
+  const [listas, setListas] = useState([])
+  const [listaId, setListaId] = useState("")
+  const listaAtual = listas.find((l) => String(l.id) === String(listaId)) ?? null
+
+  useEffect(() => {
+    if (!open) return
+    listarListasPreco({ soAtivas: true }).then(({ data }) => setListas(data ?? []))
+  }, [open])
+
+  // Cliente com lista definida já puxa a lista dele.
+  useEffect(() => {
+    const c = clientes.find((x) => String(x.id) === String(clienteId))
+    setListaId(c?.listaPrecoId ? String(c.listaPrecoId) : "")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clienteId])
 
   const clienteAvulso = clientes.find(
     (c) => c.nome.trim().toLowerCase() === NOME_CLIENTE_AVULSO.toLowerCase()
@@ -280,6 +305,10 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
     setItens([{ tipo: "produto", itemId: "", quantidade: 1, precoUnitario: "" }])
     setDesconto("")
     setValorRecebido("")
+    setEntregarDepois(false)
+    setValidade("")
+    setObservacao("")
+    setListaId("")
   }
 
   function trocarModo(novoModo) {
@@ -330,6 +359,23 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
     setItens((prev) => prev.filter((_, i) => i !== index))
   }
 
+  // Bipou um código: se o produto já está na venda, soma 1; se tem uma linha
+  // de produto vazia, usa ela; senão cria uma linha nova.
+  function adicionarPorCodigo(produto) {
+    const id = String(produto.id)
+    setItens((prev) => {
+      const ja = prev.findIndex((i) => i.tipo !== "servico" && String(i.itemId) === id)
+      if (ja >= 0) {
+        return prev.map((i, idx) => (idx === ja ? { ...i, quantidade: (Number(i.quantidade) || 0) + 1 } : i))
+      }
+      const vazia = prev.findIndex((i) => i.tipo !== "servico" && !i.itemId)
+      if (vazia >= 0) {
+        return prev.map((i, idx) => (idx === vazia ? { ...i, itemId: id } : i))
+      }
+      return [...prev, { tipo: "produto", itemId: id, quantidade: 1, precoUnitario: "" }]
+    })
+  }
+
   function updateItem(index, field, value) {
     setItens((prev) =>
       prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
@@ -349,7 +395,14 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
     if (item.precoUnitario !== "" && item.precoUnitario != null && !Number.isNaN(Number(item.precoUnitario))) {
       return Number(item.precoUnitario)
     }
-    return origem?.preco ?? 0
+    return precoBase(item, origem)
+  }
+
+  // Preço "de tabela" do item: o da lista escolhida (só produtos) ou o normal.
+  function precoBase(item, origem) {
+    if (!origem) return 0
+    if (item.tipo === "servico" || !listaAtual) return origem.preco ?? 0
+    return precoNaLista(origem, listaAtual)
   }
 
   const itensValidos = itens.filter((i) => i.itemId && i.quantidade > 0)
@@ -363,6 +416,16 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
   // maior que o subtotal por engano.
   const descontoNum = Math.min(Number(desconto) || 0, subtotal)
   const total = subtotal - descontoNum
+
+  // Desconto "de verdade" = preço de tabela - total final (pega também quem
+  // baixou o preço do item na mão). É ele que é comparado com o limite.
+  const subtotalTabela = itensValidos.reduce((acc, item) => {
+    const origem = origemDoItem(item)
+    return acc + Math.max(precoBase(item, origem), precoEfetivo(item, origem)) * Number(item.quantidade)
+  }, 0)
+  const descontoTotal = Math.max(0, Math.round((subtotalTabela - total) * 100) / 100)
+  const descontoPct = subtotalTabela > 0 ? (descontoTotal / subtotalTabela) * 100 : 0
+  const passouDoLimite = limiteDesconto != null && descontoTotal > 0 && descontoPct > limiteDesconto + 0.01
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -389,20 +452,33 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
         // Prefixo "Mão de obra" pra Agenda/Relatórios saberem que é serviço.
         nome: ehServico && !origem.nome.startsWith("Mão de obra") ? `Mão de obra - ${origem.nome}` : origem.nome,
         preco: precoEfetivo(item, origem) * fatorDesconto,
+        precoTabela: precoBase(item, origem),
         custoUnitario: ehServico ? 0 : origem.precoCusto,
         quantidade: Number(item.quantidade),
       }
     })
 
-    onAddSale({
+    const dados = {
       id: Date.now(),
       clienteId: cliente.id,
       clienteNome: cliente.nome,
       formaPagamento,
       itens: itensCompletos,
+      subtotal: subtotalTabela,
+      desconto: descontoTotal,
       total,
+      situacao: entregarDepois ? "aguardando_entrega" : "concluida",
+      validade,
+      observacao,
+      precisaLiberacao: passouDoLimite,
       data: new Date().toISOString(),
-    })
+    }
+
+    if (!modoOrcamento && passouDoLimite) {
+      onPedirLiberacao?.(dados)
+    } else {
+      onAddSale(dados)
+    }
 
     resetForm()
     setOpen(false)
@@ -426,8 +502,8 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
       </DialogTrigger>
       <DialogContent className="sales-dialog max-h-[88vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader className="sales-dialog-header">
-          <DialogTitle className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Plus className="h-4 w-4" /></span>Nova venda</DialogTitle>
-          <p className="text-sm text-muted-foreground">Cliente, itens e pagamento em um único fluxo.</p>
+          <DialogTitle className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">{modoOrcamento ? <FileText className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>{modoOrcamento ? "Novo orçamento" : "Nova venda"}</DialogTitle>
+          <p className="text-sm text-muted-foreground">{modoOrcamento ? "Monte a proposta pro cliente. Quando ele aprovar, vira venda com um clique." : "Cliente, itens e pagamento em um único fluxo."}</p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="sales-form space-y-5">
           <div className="sales-form-section space-y-2">
@@ -485,11 +561,31 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
             )}
           </div>
 
+          {listas.length > 0 && (
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+              <Label className="flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" />Lista de preço</Label>
+              <Select value={listaId || "__normal__"} onValueChange={(v) => setListaId(v === "__normal__" ? "" : v)}>
+                <SelectTrigger className="w-full sm:w-56"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__normal__">Preço normal</SelectItem>
+                  {listas.map((l) => (
+                    <SelectItem key={l.id} value={String(l.id)}>
+                      {l.nome}{l.ajustePercentual ? ` (${l.ajustePercentual > 0 ? "+" : ""}${l.ajustePercentual}%)` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="sales-form-products space-y-2 rounded-xl border border-border/75 bg-muted/20 p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <Label>Produtos e serviços</Label>
-              <span className="text-[11px] text-muted-foreground">Preço em branco = usa o de tabela</span>
+              <span className="text-[11px] text-muted-foreground">
+                Preço em branco = usa o {listaAtual ? `da lista ${listaAtual.nome}` : "de tabela"}
+              </span>
             </div>
+            <LeitorCodigo produtos={produtos} onProduto={adicionarPorCodigo} />
             <div className="space-y-2">
               {itens.map((item, index) => {
                 const ehServico = item.tipo === "servico"
@@ -520,7 +616,7 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
                         onChange={(v) => updateItem(index, "itemId", v)}
                         placeholder="Selecione o produto"
                         buscarPlaceholder="Buscar produto..."
-                        renderValor={(p) => `${p.nome} — R$ ${p.preco.toLocaleString("pt-BR")}`}
+                        renderValor={(p) => `${p.nome} — R$ ${precoBase({ tipo: "produto" }, p).toLocaleString("pt-BR")}`}
                         renderItem={(p) => (
                           <>
                             <span className="truncate">
@@ -528,7 +624,7 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
                               {p.modelo && <span className="text-muted-foreground"> · {p.modelo}</span>}
                             </span>
                             <span className="shrink-0 text-muted-foreground">
-                              R$ {p.preco.toLocaleString("pt-BR")}
+                              R$ {precoBase({ tipo: "produto" }, p).toLocaleString("pt-BR")}
                             </span>
                           </>
                         )}
@@ -545,7 +641,7 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
                         step="0.01"
                         className="pl-6"
                         placeholder={
-                          origemSelecionada ? origemSelecionada.preco.toLocaleString("pt-BR") : "0,00"
+                          origemSelecionada ? precoBase(item, origemSelecionada).toLocaleString("pt-BR") : "0,00"
                         }
                         value={item.precoUnitario}
                         onChange={(e) => updateItem(index, "precoUnitario", e.target.value)}
@@ -609,6 +705,18 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
             </div>
           </div>
 
+          {modoOrcamento ? (
+            <div className="sales-form-section grid gap-3 sm:grid-cols-[10rem_1fr]">
+              <div className="space-y-2">
+                <Label htmlFor="orc-validade">Válido até</Label>
+                <Input id="orc-validade" type="date" value={validade} onChange={(e) => setValidade(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="orc-obs">Observação (opcional)</Label>
+                <Textarea id="orc-obs" rows={2} placeholder="Ex: prazo de entrega, condições..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />
+              </div>
+            </div>
+          ) : (
           <div className="sales-form-section space-y-2">
             <Label className="flex items-center gap-1.5">Forma de pagamento</Label>
             <Select value={formaPagamento} onValueChange={setFormaPagamento}>
@@ -623,7 +731,26 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
                 ))}
               </SelectContent>
             </Select>
+            <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm text-muted-foreground">
+              <input type="checkbox" className="size-4 accent-[var(--signal)]" checked={entregarDepois} onChange={(e) => setEntregarDepois(e.target.checked)} />
+              <Truck className="h-3.5 w-3.5" />
+              Entregar depois (encomenda / cliente busca outro dia)
+            </label>
           </div>
+          )}
+
+          {passouDoLimite && (
+            <div className="flex items-start gap-2 rounded-xl border border-[color-mix(in_srgb,var(--destructive)_35%,transparent)] bg-[color-mix(in_srgb,var(--destructive)_8%,transparent)] p-3 text-sm">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--destructive)]" />
+              <p>
+                Desconto de <strong>{descontoPct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</strong> passa do seu limite de{" "}
+                <strong>{limiteDesconto.toLocaleString("pt-BR")}%</strong>.{" "}
+                {modoOrcamento
+                  ? "O orçamento vai ficar aguardando o gerente liberar."
+                  : "A venda vira um orçamento e o gerente precisa liberar antes de concluir."}
+              </p>
+            </div>
+          )}
 
           <div className="sales-checkout-summary space-y-1 border-t border-border pt-4">
             {descontoNum > 0 && (
@@ -646,6 +773,7 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
             </div>
 
             {/* Calculadora de Troco - Ideia pika #3 */}
+            {!modoOrcamento && (
             <div className="grid grid-cols-2 gap-4 mt-2 pt-2 border-t border-dashed border-border/50">
               <div className="space-y-1">
                 <Label htmlFor="recebido" className="text-[10px] uppercase font-bold text-muted-foreground">Valor recebido (dinheiro)</Label>
@@ -668,6 +796,7 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
                 </p>
               </div>
             </div>
+            )}
           </div>
 
           <DialogFooter className="sales-dialog-footer gap-2 sm:gap-0">
@@ -685,7 +814,11 @@ export function SaleFormDialog({ clientes, produtos, servicos = [], onAddSale, o
                 }
               }}
             >
-              {!clienteId ? "Registrar agora (Avulso)" : "Registrar venda"}
+              {modoOrcamento
+                ? "Salvar orçamento"
+                : passouDoLimite
+                  ? "Pedir liberação ao gerente"
+                  : !clienteId ? "Registrar agora (Avulso)" : "Registrar venda"}
             </Button>
           </DialogFooter>
         </form>

@@ -37,6 +37,7 @@ function paraFront(row) {
     cidade: row.cidade,
     tipo: row.tipo ?? "cadastrado",
     totalCompras: Number(row.total_compras),
+    listaPrecoId: row.lista_preco_id ?? null,
   }
 }
 
@@ -49,6 +50,7 @@ function paraBanco(cliente) {
     cidade: cliente.cidade,
     tipo: cliente.tipo ?? "cadastrado",
     total_compras: cliente.totalCompras ?? 0,
+    lista_preco_id: cliente.listaPrecoId ?? null,
   }
 }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useSearchParams, Link } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Search, ShoppingCart, ChevronDown, Trash2, Receipt, Printer, Wrench, MessageCircle, Zap, X, ArrowUpRight } from "lucide-react"
+import { Search, ShoppingCart, ChevronDown, Trash2, Receipt, Printer, Wrench, MessageCircle, Zap, X, ArrowUpRight, Undo2, Ban, PackageCheck, FileText } from "lucide-react"
 import { SaleFormDialog } from "@/components/sale-form-dialog"
 import { VendaRapidaDialog } from "@/components/venda-rapida-dialog"
 import { TrocaDialog } from "@/components/troca-dialog"
@@ -24,6 +24,12 @@ import { useCustoVisibility } from "@/contexts/custo-visibility"
 import { registrarAuditoria } from "@/lib/auditoria"
 import { registrarSaida, registrarEntrada } from "@/lib/estoque"
 import { criarLancamentoAutomatico, excluirLancamentoPorOrigem } from "@/lib/financeiro"
+import { camposExtrasDaVenda, vendaConta, mudarSituacaoVenda, SITUACOES_VENDA } from "@/lib/vendas"
+import { criarOrcamento } from "@/lib/orcamentos"
+import { meuLimiteDesconto } from "@/lib/comissoes"
+import { DevolucaoDialog } from "@/components/devolucao-dialog"
+import { useOperador, usePermissao } from "@/contexts/operador-context"
+import { MODULOS } from "@/lib/permissoes"
 
 const LABEL_FORMA_PAGAMENTO = {
   dinheiro: "Dinheiro",
@@ -51,6 +57,7 @@ export function clienteParaFront(row) {
     email: row.email,
     cidade: row.cidade,
     totalCompras: Number(row.total_compras),
+    listaPrecoId: row.lista_preco_id ?? null,
   }
 }
 
@@ -60,6 +67,7 @@ function produtoParaFront(row) {
     nome: row.nome,
     categoria: row.categoria,
     modelo: row.modelo,
+    codigoBarras: row.codigo_barras ?? null,
     precoCusto: Number(row.preco_custo),
     preco: Number(row.preco),
     estoque: row.estoque,
@@ -74,6 +82,7 @@ export function vendaParaFront(row, clientesCarregados) {
     clienteId: row.cliente_id,
     clienteNome: cliente?.nome ?? "Cliente removido",
     itens: (row.venda_itens ?? []).map((item) => ({
+      itemId: item.id,
       produtoId: item.produto_id,
       nome: item.nome_produto,
       preco: Number(item.preco_unitario),
@@ -83,7 +92,21 @@ export function vendaParaFront(row, clientesCarregados) {
     total: Number(row.total),
     formaPagamento: row.forma_pagamento,
     data: row.criado_em,
+    ...camposExtrasDaVenda(row),
   }
+}
+
+function SituacaoBadge({ situacao }) {
+  const s = SITUACOES_VENDA[situacao] ?? SITUACOES_VENDA.concluida
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+      style={{ color: s.cor, background: `color-mix(in srgb, ${s.cor} 12%, transparent)` }}
+    >
+      <span className="size-1.5 rounded-full" style={{ background: s.cor }} />
+      {s.label}
+    </span>
+  )
 }
 
 // Lucro real de uma venda: soma (preço - custo) x quantidade de cada item
@@ -130,7 +153,7 @@ function SummaryMetric({ label, valor, detail }) {
   )
 }
 
-function SaleEntry({ venda, onDelete, onPrint, linkZap }) {
+function SaleEntry({ venda, onDelete, onPrint, linkZap, podeEditar, onDevolver, onCancelar, onEntregue }) {
   const [expandido, setExpandido] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const { custoVisivel } = useCustoVisibility()
@@ -158,7 +181,7 @@ function SaleEntry({ venda, onDelete, onPrint, linkZap }) {
           <div className="sales-entry-meta relative hidden h-6 shrink-0 items-center md:flex">
             <div className="sales-entry-badges flex items-center gap-1.5 transition-opacity duration-200 group-hover:opacity-0">
               <span className="sales-payment-badge">{LABEL_FORMA_PAGAMENTO[venda.formaPagamento] ?? "Não informado"}</span>
-              <span className="sales-status-dot" title="Concluída" />
+              <SituacaoBadge situacao={venda.situacao} />
             </div>
             <div className="sales-entry-actions pointer-events-none absolute inset-0 flex items-center gap-0.5 opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100">
               <Button
@@ -198,8 +221,15 @@ function SaleEntry({ venda, onDelete, onPrint, linkZap }) {
             </div>
           </div>
 
-          <span className="sales-entry-value shrink-0 whitespace-nowrap font-mono text-[0.92rem] font-semibold tabular-nums text-foreground">
-            R$ {venda.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          <span className="sales-entry-value flex shrink-0 flex-col items-end whitespace-nowrap font-mono text-[0.92rem] font-semibold tabular-nums text-foreground">
+            {venda.valorDevolvido > 0 && (
+              <span className="text-[0.7rem] font-normal text-muted-foreground line-through">
+                R$ {venda.totalOriginal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              </span>
+            )}
+            <span className={venda.situacao === "cancelada" ? "text-muted-foreground line-through" : ""}>
+              R$ {(venda.situacao === "cancelada" ? venda.totalOriginal : venda.total).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+            </span>
           </span>
 
           <ChevronDown
@@ -214,6 +244,9 @@ function SaleEntry({ venda, onDelete, onPrint, linkZap }) {
         >
           <div className="overflow-hidden">
             <div className="sales-entry-details space-y-1 pb-3.5">
+              <div className="flex flex-wrap items-center gap-2 pb-1 md:hidden">
+                <SituacaoBadge situacao={venda.situacao} />
+              </div>
               {venda.itens.map((item, i) => (
                 <div key={i} className="flex items-center justify-between text-xs text-muted-foreground font-mono">
                   <span>
@@ -225,6 +258,30 @@ function SaleEntry({ venda, onDelete, onPrint, linkZap }) {
                   <span className="tabular-nums">R$ {(item.preco * item.quantidade).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>
                 </div>
               ))}
+              {(venda.desconto > 0 || venda.valorDevolvido > 0) && (
+                <div className="flex flex-wrap gap-x-4 pt-1 text-xs text-muted-foreground">
+                  {venda.desconto > 0 && <span>Desconto: R$ {venda.desconto.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>}
+                  {venda.valorDevolvido > 0 && <span>Devolvido: R$ {venda.valorDevolvido.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>}
+                </div>
+              )}
+              {podeEditar && venda.situacao !== "cancelada" && venda.situacao !== "devolvida" && (
+                <div className="flex flex-wrap items-center gap-1 pt-1.5">
+                  {venda.situacao === "aguardando_entrega" && (
+                    <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground" onClick={onEntregue}>
+                      <PackageCheck className="h-3.5 w-3.5" />
+                      Marcar como entregue
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground" onClick={onDevolver}>
+                    <Undo2 className="h-3.5 w-3.5" />
+                    Devolução
+                  </Button>
+                  <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-500" onClick={onCancelar}>
+                    <Ban className="h-3.5 w-3.5" />
+                    Cancelar venda
+                  </Button>
+                </div>
+              )}
               <div className="sales-entry-details-actions flex items-center gap-1 pt-1.5 md:hidden">
                 <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground" onClick={onPrint}>
                   <Printer className="h-3.5 w-3.5" />
@@ -287,6 +344,16 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
   const { custoVisivel } = useCustoVisibility()
   const { empresaId } = useEmpresa()
   const [searchParams] = useSearchParams()
+  const { operador } = useOperador()
+  const podeEditar = usePermissao(MODULOS.VENDAS, "editar")
+  const [limiteDesconto, setLimiteDesconto] = useState(0)
+  const [devolucao, setDevolucao] = useState(null) // { venda, cancelamento }
+  const [filtroSituacao, setFiltroSituacao] = useState("todas")
+
+  useEffect(() => {
+    if (!operador) return
+    meuLimiteDesconto({ empresaId, usuarioId: operador.id, papel: operador.papel }).then(setLimiteDesconto)
+  }, [empresaId, operador?.id, operador?.papel])
 
   useEffect(() => {
     carregarTudo()
@@ -382,6 +449,8 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
         total: novaVenda.total,
         forma_pagamento: novaVenda.formaPagamento,
         empresa_id: empresaId,
+        desconto: novaVenda.desconto ?? 0,
+        situacao: novaVenda.situacao ?? "concluida",
       })
       .select()
       .single()
@@ -401,7 +470,7 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
       empresa_id: empresaId,
     }))
 
-    const { error: erroItens } = await supabase.from("venda_itens").insert(itensParaBanco)
+    const { data: itensSalvos, error: erroItens } = await supabase.from("venda_itens").insert(itensParaBanco).select("id")
 
     if (erroItens) {
       alert("Erro ao salvar itens da venda: " + erroItens.message)
@@ -470,9 +539,10 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
         clienteId: vendaCriada.cliente_id,
         clienteNome: clienteAtual?.nome ?? novaVenda.clienteNome,
         formaPagamento: novaVenda.formaPagamento,
-        itens: novaVenda.itens,
+        itens: novaVenda.itens.map((item, i) => ({ ...item, itemId: itensSalvos?.[i]?.id })),
         total: Number(vendaCriada.total),
         data: vendaCriada.criado_em,
+        ...camposExtrasDaVenda(vendaCriada),
       },
       ...prev,
     ])
@@ -484,6 +554,52 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
       itens: novaVenda.itens,
       data: vendaCriada.criado_em,
     })
+  }
+
+  // Desconto passou do limite: salva como orçamento aguardando o gerente liberar.
+  async function handlePedirLiberacao(dados) {
+    const { data, erro } = await criarOrcamento({
+      empresaId,
+      clienteId: dados.clienteId,
+      itens: dados.itens,
+      subtotal: dados.subtotal,
+      desconto: dados.desconto,
+      total: dados.total,
+      observacao: dados.situacao === "aguardando_entrega" ? "Entregar depois" : null,
+      precisaLiberacao: true,
+    })
+    if (erro) {
+      alert(erro)
+      return
+    }
+    alert(`Orçamento #${data.id} enviado pro gerente liberar o desconto. Depois é só abrir Orçamentos e transformar em venda.`)
+  }
+
+  async function handleEntregue(venda) {
+    const { erro } = await mudarSituacaoVenda(venda.id, "entregue")
+    if (erro) {
+      alert(erro)
+      return
+    }
+    setVendas((prev) => prev.map((v) => (v.id === venda.id ? { ...v, situacao: "entregue" } : v)))
+  }
+
+  function handleDevolucaoConcluida(vendaAtualizada) {
+    setVendas((prev) => prev.map((v) => (v.id === vendaAtualizada.id ? vendaAtualizada : v)))
+    for (const item of devolucao?.venda?.itens ?? []) {
+      const novo = vendaAtualizada.itens.find((i) => i.itemId === item.itemId)
+      const voltou = Number(item.quantidade) - Number(novo?.quantidade ?? item.quantidade)
+      if (!item.produtoId || voltou <= 0) continue
+      setProdutos((prev) =>
+        prev.map((p) => (p.id === item.produtoId ? { ...p, estoque: p.estoque + voltou, status: statusDe(p.estoque + voltou) } : p))
+      )
+    }
+    const valor = Number(devolucao?.venda?.total ?? 0) - Number(vendaAtualizada.total)
+    if (valor > 0) {
+      setClientes((prev) =>
+        prev.map((c) => (c.id === vendaAtualizada.clienteId ? { ...c, totalCompras: Math.max(0, c.totalCompras - valor) } : c))
+      )
+    }
   }
 
   async function handleDeleteSale(id) {
@@ -546,13 +662,21 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
     setVendas((prev) => prev.filter((v) => v.id !== id))
   }
 
-  const vendasFiltradas = vendas.filter((v) =>
-    v.clienteNome.toLowerCase().includes(busca.toLowerCase())
+  const vendasFiltradas = vendas.filter(
+    (v) =>
+      v.clienteNome.toLowerCase().includes(busca.toLowerCase()) &&
+      (filtroSituacao === "todas" || (v.situacao ?? "concluida") === filtroSituacao)
   )
 
-  const totalVendido = vendas.reduce((acc, v) => acc + v.total, 0)
-  const lucroTotal = vendas.reduce((acc, v) => acc + lucroDaVenda(v), 0)
-  const ticketMedio = vendas.length > 0 ? totalVendido / vendas.length : 0
+  const vendasValidas = vendas.filter(vendaConta)
+  const totalVendido = vendasValidas.reduce((acc, v) => acc + v.total, 0)
+  const lucroTotal = vendasValidas.reduce((acc, v) => acc + lucroDaVenda(v), 0)
+  const ticketMedio = vendasValidas.length > 0 ? totalVendido / vendasValidas.length : 0
+  const contagemSituacao = vendas.reduce((acc, v) => {
+    const s = v.situacao ?? "concluida"
+    acc[s] = (acc[s] ?? 0) + 1
+    return acc
+  }, {})
 
   const gruposMap = vendasFiltradas
     .slice()
@@ -582,6 +706,9 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
           <p className="mt-1 text-sm text-muted-foreground">Registre, acompanhe e resolva as vendas da loja.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" asChild>
+            <Link to="/orcamentos"><FileText className="h-4 w-4" />Orçamentos</Link>
+          </Button>
           <TrocaDialog clientes={clientes} produtos={produtos} setProdutos={setProdutos} setVendas={setVendas} trigger={<Button variant="ghost" size="sm" className="text-muted-foreground">Troca</Button>} />
           <VendaRapidaDialog
             clientes={clientes}
@@ -603,6 +730,8 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
             onAddSale={handleAddSale}
             onClienteCriado={(novoCliente) => setClientes((prev) => [...prev, novoCliente])}
             formaPagamentoPadrao={configLoja?.formaPagamentoPadrao}
+            limiteDesconto={limiteDesconto}
+            onPedirLiberacao={handlePedirLiberacao}
             trigger={<Button variant="signal" className="sales-new-sale gap-2"><ShoppingCart className="h-4 w-4" />Nova venda<ArrowUpRight className="h-3.5 w-3.5 opacity-70" /></Button>}
           />
         </div>
@@ -624,7 +753,7 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
           </p>
           <span className="sales-summary-underline" />
           <p className="mt-2 text-[11px] text-muted-foreground">
-            {vendas.length} {vendas.length === 1 ? "venda registrada" : "vendas registradas"}
+            {vendasValidas.length} {vendasValidas.length === 1 ? "venda registrada" : "vendas registradas"}
           </p>
         </div>
 
@@ -656,6 +785,25 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
         </div>
         <span className="text-xs text-muted-foreground sm:ml-auto">{vendasFiltradas.length} {vendasFiltradas.length === 1 ? "resultado" : "resultados"}</span>
         {busca && <Button variant="ghost" size="sm" onClick={() => setBusca("")} className="gap-1.5 text-muted-foreground"><X className="h-3.5 w-3.5" />Limpar</Button>}
+      </div>
+
+      <div className="-mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por situação">
+        {[["todas", "Todas", vendas.length], ...Object.entries(SITUACOES_VENDA).map(([id, s]) => [id, s.label, contagemSituacao[id] ?? 0])]
+          .filter(([id, , n]) => id === "todas" || id === "concluida" || n > 0)
+          .map(([id, label, n]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFiltroSituacao(id)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                filtroSituacao === id
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label} <span className="opacity-70">{n}</span>
+            </button>
+          ))}
       </div>
 
       {/* livro-caixa: uma única superfície de vidro; os dias se sucedem como
@@ -715,6 +863,10 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
                           })
                         }
                         linkZap={linkZap}
+                        podeEditar={podeEditar}
+                        onDevolver={() => setDevolucao({ venda, cancelamento: false })}
+                        onCancelar={() => setDevolucao({ venda, cancelamento: true })}
+                        onEntregue={() => handleEntregue(venda)}
                       />
                     )
                   })}
@@ -724,6 +876,13 @@ export function Vendas({ clientes, setClientes, produtos, setProdutos, vendas, s
           })
         )}
       </div>
+      <DevolucaoDialog
+        venda={devolucao?.venda}
+        cancelamento={devolucao?.cancelamento}
+        open={!!devolucao}
+        onOpenChange={(v) => !v && setDevolucao(null)}
+        onConcluido={handleDevolucaoConcluida}
+      />
       <PixCobrancaDialog
         venda={vendaParaCobranca}
         config={configLoja}

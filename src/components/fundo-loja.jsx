@@ -1,9 +1,10 @@
 import { memo } from "react"
-import { useNatal } from "@/lib/natal"
+import { useFesta } from "@/lib/festas"
 
 /**
- * Fundo animado da loja: celulares e acessórios em traço fino flutuando (sempre),
- * e no Natal (1/12 a 6/1) neve caindo + alguns desenhos viram presente, estrela e pinheiro.
+ * Fundo animado da loja: celulares e acessórios em traço fino flutuando (sempre).
+ * Natal (1 a 25/12): neve caindo + alguns desenhos viram presente, estrela e pinheiro.
+ * Ano Novo (26/12 a 7/1): fogos de artifício, confete dourado + taças, estrelas e relógio.
  * Fica ATRÁS das telas de vidro (z-index -1 dentro do #root). Some para quem pede menos movimento.
  */
 
@@ -66,6 +67,22 @@ const DESENHOS = {
       <path d="M28 50v10h8V50" />
     </>
   ),
+  taca: (
+    <>
+      <path d="M22 6h20l-2 18a8 8 0 0 1-16 0z" />
+      <path d="M32 32v20M24 58h16" />
+      <path d="M25 16h14" opacity=".6" />
+      <circle cx="30" cy="20" r="1" /><circle cx="35" cy="13" r="1" />
+    </>
+  ),
+  meiaNoite: (
+    <>
+      <circle cx="32" cy="34" r="24" />
+      <path d="M32 34V16M32 34l-6-10" />
+      <path d="M26 6h12M32 6v4" />
+    </>
+  ),
+  brilho: <path d="M32 4c2 16 12 26 28 28-16 2-26 12-28 28-2-16-12-26-28-28 16-2 26-12 28-28z" />,
 }
 
 const FLUTUANTES = [
@@ -80,8 +97,34 @@ const FLUTUANTES = [
   { tipo: "relogio", x: 36, y: 4, t: 50, dur: 36, dx: 14, dy: 30, r0: -10, r1: 4 },
 ]
 
-// No Natal, alguns viram enfeites coloridos
-const TROCA_NATAL = { 1: ["presente", "hsl(356 75% 58%)"], 3: ["pinheiro", "hsl(145 55% 45%)"], 4: ["estrela", "hsl(44 95% 58%)"], 6: ["presente", "hsl(145 55% 45%)"], 8: ["estrela", "hsl(44 95% 58%)"] }
+// Na festa, alguns desenhos viram enfeites coloridos
+const DOURADO = "hsl(44 92% 56%)"
+const PRATA = "hsl(210 20% 72%)"
+const TROCAS = {
+  natal: { 1: ["presente", "hsl(356 75% 58%)"], 3: ["pinheiro", "hsl(145 55% 45%)"], 4: ["estrela", "hsl(44 95% 58%)"], 6: ["presente", "hsl(145 55% 45%)"], 8: ["estrela", "hsl(44 95% 58%)"] },
+  anonovo: { 1: ["taca", DOURADO], 3: ["meiaNoite", PRATA], 4: ["brilho", DOURADO], 6: ["taca", PRATA], 8: ["brilho", "hsl(330 80% 66%)"] },
+}
+
+const CORES_CONFETE = [DOURADO, "hsl(44 70% 80%)", PRATA, "hsl(330 80% 66%)", "hsl(200 85% 62%)"]
+const CONFETES = Array.from({ length: 42 }, (_, i) => ({
+  x: (i * 41) % 100,
+  w: 4 + (i % 3) * 2,
+  dur: 12 + ((i * 7) % 14),
+  atraso: -((i * 11) % 26),
+  dx: ((i * 53) % 140) - 70,
+  giro: 360 + ((i * 97) % 540),
+  cor: CORES_CONFETE[i % CORES_CONFETE.length],
+}))
+
+// Fogos: cada um explode num canto em tempos diferentes
+const FOGOS = [
+  { x: 14, y: 16, cor: DOURADO, atraso: 0 },
+  { x: 78, y: 12, cor: "hsl(330 85% 66%)", atraso: 1.7 },
+  { x: 52, y: 26, cor: "hsl(200 90% 64%)", atraso: 3.1 },
+  { x: 90, y: 40, cor: PRATA, atraso: 4.4 },
+  { x: 32, y: 8, cor: "hsl(44 95% 70%)", atraso: 5.6 },
+]
+const RAIOS = Array.from({ length: 12 }, (_, i) => i * 30)
 
 const FLOCOS = Array.from({ length: 48 }, (_, i) => ({
   x: (i * 37) % 100,
@@ -101,11 +144,13 @@ function Desenho({ tipo }) {
 }
 
 export const FundoLoja = memo(function FundoLoja() {
-  const natal = useNatal()
+  const festa = useFesta()
+  const natal = festa === "natal"
+  const anoNovo = festa === "anonovo"
   return (
     <div className="loja-fundo" aria-hidden>
       {FLUTUANTES.map((d0, i) => {
-        const troca = natal && TROCA_NATAL[i]
+        const troca = festa && TROCAS[festa][i]
         const d = troca ? { ...d0, tipo: troca[0] } : d0
         return (
           <div
@@ -129,14 +174,34 @@ export const FundoLoja = memo(function FundoLoja() {
             style={{ left: `${f.x}%`, width: f.t, height: f.t, opacity: f.op, "--dur": `${f.dur}s`, "--atraso": `${f.atraso}s`, "--dx": `${f.dx}px`, filter: f.t > 4 ? "blur(1px)" : "none" }}
           />
         ))}
+      {anoNovo &&
+        CONFETES.map((c, i) => (
+          <span
+            key={`c${i}`}
+            className="loja-confete"
+            style={{ left: `${c.x}%`, width: c.w, height: c.w * 1.8, background: c.cor, "--dur": `${c.dur}s`, "--atraso": `${c.atraso}s`, "--dx": `${c.dx}px`, "--giro": `${c.giro}deg` }}
+          />
+        ))}
+      {anoNovo &&
+        FOGOS.map((f, i) => (
+          <span key={`fg${i}`} className="loja-fogo" style={{ left: `${f.x}%`, top: `${f.y}%`, color: f.cor, "--atraso": `${f.atraso}s` }}>
+            {RAIOS.map((g) => (
+              <i key={g} style={{ "--ang": `${g}deg` }} />
+            ))}
+          </span>
+        ))}
     </div>
   )
 })
 
-const CORES_LUZ = ["hsl(356 80% 58%)", "hsl(145 60% 45%)", "hsl(44 95% 60%)", "hsl(210 90% 62%)"]
+const CORES_LUZ = {
+  natal: ["hsl(356 80% 58%)", "hsl(145 60% 45%)", "hsl(44 95% 60%)", "hsl(210 90% 62%)"],
+  anonovo: ["hsl(44 95% 60%)", "hsl(210 25% 85%)", "hsl(44 70% 82%)", "hsl(330 80% 68%)"],
+}
 
-/** Varal de luzinhas piscando. */
-export const Luzinhas = memo(function Luzinhas({ quantidade = 13, className = "" }) {
+/** Varal de luzinhas piscando (coloridas no Natal, douradas e prateadas no Ano Novo). */
+export const Luzinhas = memo(function Luzinhas({ quantidade = 13, className = "", festa = "natal" }) {
+  const cores = CORES_LUZ[festa] ?? CORES_LUZ.natal
   const largura = 300
   const passo = largura / (quantidade - 1)
   let fio = "M0 4"
@@ -145,7 +210,7 @@ export const Luzinhas = memo(function Luzinhas({ quantidade = 13, className = ""
     <svg viewBox={`-6 0 ${largura + 12} 30`} preserveAspectRatio="none" className={`pointer-events-none h-6 w-full ${className}`} aria-hidden>
       <path d={fio} fill="none" stroke="currentColor" strokeOpacity=".35" strokeWidth="1.2" />
       {Array.from({ length: quantidade }, (_, i) => {
-        const cor = CORES_LUZ[i % CORES_LUZ.length]
+        const cor = cores[i % cores.length]
         return (
           <g key={i} transform={`translate(${i * passo} 4)`}>
             <rect x="-1.6" y="0" width="3.2" height="3" rx="0.6" fill="currentColor" fillOpacity=".45" />
@@ -156,6 +221,19 @@ export const Luzinhas = memo(function Luzinhas({ quantidade = 13, className = ""
     </svg>
   )
 })
+
+/** Chapéu de festa de Ano Novo (por cima da logo). */
+export function ChapeuFesta({ className = "" }) {
+  return (
+    <svg viewBox="0 0 48 56" className={`pointer-events-none ${className}`} aria-hidden>
+      <path d="M24 4 L42 50 H6 Z" fill="hsl(44 92% 56%)" />
+      <path d="M17 22 L31 22 M12 35 L36 35" stroke="hsl(216 50% 12%)" strokeWidth="3.5" strokeOpacity=".55" />
+      <circle cx="16" cy="44" r="2" fill="hsl(330 80% 66%)" /><circle cx="27" cy="28" r="2" fill="hsl(200 85% 62%)" /><circle cx="32" cy="44" r="2" fill="white" />
+      <circle cx="24" cy="5" r="4.5" fill="hsl(330 80% 66%)" />
+      <rect x="3" y="48" width="42" height="6" rx="3" fill="hsl(44 70% 82%)" />
+    </svg>
+  )
+}
 
 /** Gorrinho de Papai Noel (por cima da logo). */
 export function Gorro({ className = "" }) {

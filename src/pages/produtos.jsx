@@ -56,9 +56,10 @@ function calcularMargem(preco, precoCusto) {
   return (((preco - precoCusto) / preco) * 100).toFixed(0)
 }
 
-function statusDe(estoque) {
+// minimo = estoque mínimo do produto (vazio = 5, o padrão antigo)
+function statusDe(estoque, minimo) {
   if (estoque === 0) return "Esgotado"
-  if (estoque <= 5) return "Estoque baixo"
+  if (estoque <= (minimo ?? 5)) return "Estoque baixo"
   return "Em estoque"
 }
 
@@ -69,10 +70,19 @@ function paraFront(row) {
     categoria: row.categoria,
     marca: row.marca ?? null,
     modelo: row.modelo,
+    codigoBarras: row.codigo_barras ?? null,
+    ncm: row.ncm ?? null,
+    cest: row.cest ?? null,
+    cfop: row.cfop ?? null,
+    origem: row.origem ?? null,
+    unidade: row.unidade ?? null,
+    csosn: row.csosn ?? null,
     precoCusto: Number(row.preco_custo),
     preco: Number(row.preco),
     estoque: row.estoque,
-    status: statusDe(row.estoque),
+    estoqueMinimo: row.estoque_minimo ?? null,
+    fornecedorId: row.fornecedor_id ?? null,
+    status: statusDe(row.estoque, row.estoque_minimo),
   }
 }
 
@@ -82,9 +92,21 @@ function paraBanco(produto) {
     categoria: produto.categoria,
     marca: produto.marca ?? null,
     modelo: produto.modelo,
+    codigo_barras: produto.codigoBarras || null,
+    // Só manda os campos fiscais quando vieram do formulário (não apaga sem querer)
+    ...(produto.ncm !== undefined && {
+      ncm: produto.ncm,
+      cest: produto.cest,
+      cfop: produto.cfop,
+      origem: produto.origem,
+      unidade: produto.unidade,
+      csosn: produto.csosn,
+    }),
     preco_custo: produto.precoCusto,
     preco: produto.preco,
     estoque: produto.estoque,
+    estoque_minimo: produto.estoqueMinimo ?? null,
+    fornecedor_id: produto.fornecedorId ?? null,
   }
 }
 
@@ -115,11 +137,12 @@ function MargemChip({ margem }) {
   )
 }
 
-function EstoqueGauge({ estoque }) {
+function EstoqueGauge({ estoque, minimo }) {
   const CAPACIDADE_VISUAL = 60
   const pct = Math.min(100, Math.round((estoque / CAPACIDADE_VISUAL) * 100))
-  const cor = estoque === 0 ? "#ef4444" : estoque <= 5 ? "#f59e0b" : "#10b981"
-  const rotulo = estoque === 0 ? "Esgotado" : estoque <= 5 ? "Estoque baixo" : "Em estoque"
+  const limite = minimo ?? 5
+  const cor = estoque === 0 ? "#ef4444" : estoque <= limite ? "#f59e0b" : "#10b981"
+  const rotulo = estoque === 0 ? "Esgotado" : estoque <= limite ? "Estoque baixo" : "Em estoque"
 
   return (
     <div className="flex flex-col gap-1 w-32">
@@ -217,7 +240,7 @@ export function Produtos({ produtos, setProdutos }) {
       .single()
 
     if (error) {
-      alert("Erro ao salvar produto: " + error.message)
+      alert(error.code === "23505" ? "Já existe outro produto com esse código de barras." : "Erro ao salvar produto: " + error.message)
       return
     }
     setProdutos((prev) => [paraFront(data), ...prev])
@@ -240,7 +263,7 @@ export function Produtos({ produtos, setProdutos }) {
       .single()
 
     if (error) {
-      alert("Erro ao editar produto: " + error.message)
+      alert(error.code === "23505" ? "Já existe outro produto com esse código de barras." : "Erro ao editar produto: " + error.message)
       return
     }
     const produtoNovo = paraFront(data)
@@ -288,7 +311,7 @@ export function Produtos({ produtos, setProdutos }) {
     .filter((p) => categoriaAtiva === "Todos" || p.categoria === categoriaAtiva)
     .filter((p) => marcaAtiva === "Todos" || p.marca === marcaAtiva)
     .filter((p) =>
-      (p.nome + " " + (p.modelo ?? "")).toLowerCase().includes(busca.toLowerCase())
+      (p.nome + " " + (p.modelo ?? "") + " " + (p.codigoBarras ?? "") + " 2" + String(p.id).padStart(11, "0")).toLowerCase().includes(busca.toLowerCase().trim())
     )
     .sort((a, b) => {
       if (ordenacao === "nome") return a.nome.localeCompare(b.nome, "pt-BR")
@@ -494,7 +517,7 @@ export function Produtos({ produtos, setProdutos }) {
                   <TableCell data-label="Margem">
                     {custoVisivel ? <MargemChip margem={Number(calcularMargem(produto.preco, produto.precoCusto))} /> : "••••"}
                   </TableCell>
-                  <TableCell data-label="Estoque"><EstoqueGauge estoque={produto.estoque} /></TableCell>
+                  <TableCell data-label="Estoque"><EstoqueGauge estoque={produto.estoque} minimo={produto.estoqueMinimo} /></TableCell>
                   <TableCell className="text-right space-x-1">
                     <ProductFormDialog
                       onEditProduct={handleEditProduct}

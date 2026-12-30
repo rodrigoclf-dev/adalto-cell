@@ -31,6 +31,7 @@ import {
 } from "lucide-react"
 import { agruparPorDia, formatarDia, formatarMoeda } from "@/pages/agenda"
 import { supabase } from "@/lib/supabase"
+import { RelatoriosDetalhados } from "@/components/relatorios/relatorios-detalhados"
 
 // ---------- conversões banco <-> front ----------
 
@@ -267,6 +268,12 @@ function MapaDeCalor({ dias }) {
 export function Relatorios({ vendas, setVendas, compras, setCompras, despesas, setDespesas, produtos, setProdutos }) {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
+  const [aba, setAba] = useState(() => localStorage.getItem("relatorios-aba") || "detalhados")
+
+  function trocarAba(nova) {
+    setAba(nova)
+    localStorage.setItem("relatorios-aba", nova)
+  }
 
   useEffect(() => {
     carregarTudo()
@@ -426,21 +433,52 @@ export function Relatorios({ vendas, setVendas, compras, setCompras, despesas, s
     }))
   }, [produtos])
 
+  const cabecalho = (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p className="lg-eyebrow">Números da loja</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Relatórios</h1>
+        <p className="text-sm text-muted-foreground">
+          {aba === "detalhados" ? "Escolha um relatório, o período, e imprima ou exporte pro Excel" : "Painel visual da loja — comparativos, tendências e rankings"}
+        </p>
+      </div>
+      <div role="tablist" className="flex gap-1 rounded-md border border-border bg-card p-1">
+        {[["detalhados", "Relatórios"], ["visao", "Visão geral"]].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={aba === id}
+            onClick={() => trocarAba(id)}
+            className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${aba === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
+  if (aba === "detalhados") {
+    return (
+      <div className="space-y-6">
+        {cabecalho}
+        <RelatoriosDetalhados />
+      </div>
+    )
+  }
+
   if (carregando) {
-    return <p className="text-muted-foreground">Carregando relatórios...</p>
+    return <div className="space-y-6">{cabecalho}<p className="text-muted-foreground">Carregando relatórios...</p></div>
   }
 
   if (erro) {
-    return <p className="text-red-500">Erro ao carregar relatórios: {erro}</p>
+    return <div className="space-y-6">{cabecalho}<p className="text-red-500">Erro ao carregar relatórios: {erro}</p></div>
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="lg-eyebrow">Números da loja</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Relatórios</h1>
-        <p className="text-sm text-muted-foreground">Painel visual da loja — comparativos, tendências e rankings</p>
-      </div>
+      {cabecalho}
 
       {sequencia.tamanho > 0 && (
         <div

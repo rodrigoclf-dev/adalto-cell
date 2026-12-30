@@ -1,32 +1,22 @@
-import { StatCard } from "@/components/stat-card"
 import { useState, useEffect, useMemo } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Link } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  ArrowDownCircle, ArrowUpCircle, CheckCircle2, Clock, Trash2, CircleCheck, FileSignature,
+  ArrowDownCircle, ArrowUpCircle, CheckCircle2, Trash2, FileSignature, Search, Pencil,
+  Undo2, Wallet, BarChart3, AlertTriangle, CalendarClock, Scale,
 } from "lucide-react"
 import { useEmpresa } from "@/contexts/empresa-context"
-import { usePermissao } from "@/contexts/operador-context"
-import { MODULOS } from "@/lib/permissoes"
+import { usePermissao, useOperador } from "@/contexts/operador-context"
+import { MODULOS, podeVerCustoLucro } from "@/lib/permissoes"
 import {
   listarLancamentos,
-  criarLancamento,
   marcarLancamentoComoPago,
   excluirLancamento,
   listarParcelasAReceber,
-  filtrarPorPeriodoEStatus,
-  calcularResumo,
+  criarLancamentosRecorrentes,
+  editarLancamento,
+  desfazerPagamento,
 } from "@/lib/financeiro"
 import { LancamentoFormDialog } from "@/components/lancamento-form-dialog"
 
@@ -35,53 +25,88 @@ function formatarMoeda(valor) {
 }
 
 function formatarData(iso) {
-  if (!iso) return "—"
-  return new Date(iso + "T00:00:00").toLocaleDateString("pt-BR")
+  if (!iso) return "Sem vencimento"
+  return new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("pt-BR")
 }
 
-const STATUS_BADGE = {
-  Pendente: { classes: "border-amber-500/30 text-amber-400 bg-amber-500/10" },
-  Pago: { classes: "border-emerald-500/30 text-emerald-400 bg-emerald-500/10" },
-  Vencido: { classes: "border-red-500/30 text-red-400 bg-red-500/10" },
+function hojeISO(somarDias = 0) {
+  const d = new Date(Date.now() + somarDias * 86400000)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 
-function StatusBadge({ status }) {
-  const cfg = STATUS_BADGE[status] ?? STATUS_BADGE.Pendente
-  return <Badge variant="outline" className={cfg.classes}>{status}</Badge>
+const COR_STATUS = {
+  Pendente: "var(--stock)",
+  Pago: "var(--success)",
+  Vencido: "var(--destructive)",
 }
+
+function StatusBadge({ status, tipo }) {
+  const cor = COR_STATUS[status] ?? COR_STATUS.Pendente
+  const label = status === "Pago" && tipo === "receita" ? "Recebido" : status
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+      style={{ color: cor, background: `color-mix(in srgb, ${cor} 12%, transparent)` }}
+    >
+      <span className="size-1.5 rounded-full" style={{ background: cor }} />
+      {label}
+    </span>
+  )
+}
+
+const ABAS = [
+  { id: "despesa", label: "Contas a pagar", icon: ArrowDownCircle },
+  { id: "receita", label: "Contas a receber", icon: ArrowUpCircle },
+  { id: "parcela", label: "Parcelas de clientes", icon: FileSignature },
+]
+
+const FILTROS = [
+  { id: "abertos", label: "Em aberto" },
+  { id: "vencidos", label: "Vencidas" },
+  { id: "semana", label: "Vence em 7 dias" },
+  { id: "pagos", label: "Pagas" },
+  { id: "todos", label: "Todas" },
+]
+
+const POR_PAGINA = 50
 
 export function Financeiro() {
   const { empresaId } = useEmpresa()
   const podeCriar = usePermissao(MODULOS.FINANCEIRO, "criar")
+  const podeEditar = usePermissao(MODULOS.FINANCEIRO, "editar")
   const podeExcluir = usePermissao(MODULOS.FINANCEIRO, "excluir")
+  const { operador } = useOperador()
+  const podeVerCaixa = ["Dono", "Gerente", "Caixa"].includes(operador?.papel)
+  const podeVerDre = podeVerCustoLucro(operador?.papel)
 
   const [lancamentos, setLancamentos] = useState([])
   const [parcelas, setParcelas] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
 
+  const [aba, setAba] = useState("despesa")
+  const [filtro, setFiltro] = useState("abertos")
+  const [busca, setBusca] = useState("")
   const [dataInicio, setDataInicio] = useState("")
   const [dataFim, setDataFim] = useState("")
-  const [filtroStatus, setFiltroStatus] = useState("todos")
+  const [limite, setLimite] = useState(POR_PAGINA)
+  const [editando, setEditando] = useState(null)
 
   useEffect(() => {
     carregarTudo()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empresaId])
 
+  useEffect(() => setLimite(POR_PAGINA), [aba, filtro, busca, dataInicio, dataFim])
+
   async function carregarTudo() {
     setCarregando(true)
-    const [resLancamentos, resParcelas] = await Promise.all([
-      listarLancamentos(),
-      listarParcelasAReceber(),
-    ])
-
+    const [resLancamentos, resParcelas] = await Promise.all([listarLancamentos(), listarParcelasAReceber()])
     if (resLancamentos.error || resParcelas.error) {
       setErro(resLancamentos.error ?? resParcelas.error)
       setCarregando(false)
       return
     }
-
     setLancamentos(resLancamentos.data)
     setParcelas(resParcelas.data)
     setErro(null)
@@ -89,12 +114,18 @@ export function Financeiro() {
   }
 
   async function handleCriar(dados) {
-    const { data, error } = await criarLancamento({ empresaId, ...dados })
+    const { data, error } = await criarLancamentosRecorrentes({ empresaId, ...dados })
+    if (data?.length) setLancamentos((prev) => [...data, ...prev])
+    if (error) alert("Erro ao registrar lançamento: " + error)
+  }
+
+  async function handleSalvarEdicao(lancamento, dados) {
+    const { data, error } = await editarLancamento(lancamento.id, dados)
     if (error) {
-      alert("Erro ao registrar lançamento: " + error)
+      alert("Erro ao salvar: " + error)
       return
     }
-    setLancamentos((prev) => [data, ...prev])
+    setLancamentos((prev) => prev.map((l) => (l.id === data.id ? data : l)))
   }
 
   async function handleMarcarPago(id) {
@@ -106,237 +137,270 @@ export function Financeiro() {
     setLancamentos((prev) => prev.map((l) => (l.id === id ? data : l)))
   }
 
-  async function handleExcluir(id) {
-    if (!confirm("Excluir este lançamento?")) return
-    const { error } = await excluirLancamento(id)
+  async function handleDesfazer(id) {
+    const { data, error } = await desfazerPagamento(id)
+    if (error) {
+      alert("Erro: " + error)
+      return
+    }
+    setLancamentos((prev) => prev.map((l) => (l.id === id ? data : l)))
+  }
+
+  async function handleExcluir(l) {
+    const automatico = l.origemTipo && l.origemTipo !== "manual"
+    const aviso = automatico
+      ? "Esse lançamento foi criado automaticamente por uma venda/compra. Excluir aqui não desfaz a venda/compra. Excluir mesmo assim?"
+      : "Excluir este lançamento? Não dá pra desfazer."
+    if (!confirm(aviso)) return
+    const { error } = await excluirLancamento(l.id)
     if (error) {
       alert("Erro ao excluir: " + error)
       return
     }
-    setLancamentos((prev) => prev.filter((l) => l.id !== id))
+    setLancamentos((prev) => prev.filter((x) => x.id !== l.id))
   }
+
+  const hoje = hojeISO()
+  const daqui7 = hojeISO(7)
 
   const despesas = useMemo(() => lancamentos.filter((l) => l.tipo === "despesa"), [lancamentos])
   const receitas = useMemo(() => lancamentos.filter((l) => l.tipo === "receita"), [lancamentos])
 
-  const filtro = useMemo(
-    () => ({ dataInicio, dataFim, status: filtroStatus }),
-    [dataInicio, dataFim, filtroStatus]
-  )
-  const despesasFiltradas = useMemo(() => filtrarPorPeriodoEStatus(despesas, filtro), [despesas, filtro])
-  const receitasFiltradas = useMemo(() => filtrarPorPeriodoEStatus(receitas, filtro), [receitas, filtro])
-  const parcelasFiltradas = useMemo(() => filtrarPorPeriodoEStatus(parcelas, filtro), [parcelas, filtro])
+  const resumo = useMemo(() => {
+    const abertos = (lista) => lista.filter((i) => i.statusEfetivo !== "Pago")
+    const soma = (lista) => lista.reduce((s, i) => s + i.valor, 0)
+    const aPagar = abertos(despesas)
+    const aReceber = [...abertos(receitas), ...abertos(parcelas)]
+    return {
+      vencidoPagar: soma(aPagar.filter((i) => i.statusEfetivo === "Vencido")),
+      qtdVencidoPagar: aPagar.filter((i) => i.statusEfetivo === "Vencido").length,
+      semanaPagar: soma(aPagar.filter((i) => i.dataVencimento && i.dataVencimento >= hoje && i.dataVencimento <= daqui7)),
+      aReceber: soma(aReceber),
+      vencidoReceber: soma(aReceber.filter((i) => i.statusEfetivo === "Vencido")),
+      saldoPrevisto: soma(aReceber) - soma(aPagar),
+      aPagar: soma(aPagar),
+    }
+  }, [despesas, receitas, parcelas, hoje, daqui7])
 
-  const resumo = useMemo(
-    () => calcularResumo({ despesas: despesasFiltradas, receitas: receitasFiltradas, parcelas: parcelasFiltradas }),
-    [despesasFiltradas, receitasFiltradas, parcelasFiltradas]
-  )
+  const listaDaAba = aba === "despesa" ? despesas : aba === "receita" ? receitas : parcelas
 
-  if (carregando) {
-    return <div className="p-6 text-muted-foreground">Carregando financeiro...</div>
+  const filtrados = useMemo(() => {
+    const q = busca.trim().toLowerCase()
+    return listaDaAba
+      .filter((i) => {
+        if (filtro === "abertos" && i.statusEfetivo === "Pago") return false
+        if (filtro === "vencidos" && i.statusEfetivo !== "Vencido") return false
+        if (filtro === "semana" && (i.statusEfetivo === "Pago" || !i.dataVencimento || i.dataVencimento < hoje || i.dataVencimento > daqui7)) return false
+        if (filtro === "pagos" && i.statusEfetivo !== "Pago") return false
+        const data = (i.dataVencimento || i.dataPagamento || i.criadoEm || "").slice(0, 10)
+        if (dataInicio && data && data < dataInicio) return false
+        if (dataFim && data && data > dataFim) return false
+        if (q && !`${i.descricao} ${i.categoria ?? ""}`.toLowerCase().includes(q)) return false
+        return true
+      })
+      .sort((a, b) => {
+        // Em aberto: o que vence primeiro em cima. Pagas: a mais recente em cima.
+        if (filtro === "pagos" || filtro === "todos") {
+          return String(b.dataPagamento || b.dataVencimento || b.criadoEm || "").localeCompare(String(a.dataPagamento || a.dataVencimento || a.criadoEm || ""))
+        }
+        return String(a.dataVencimento || "9999").localeCompare(String(b.dataVencimento || "9999"))
+      })
+  }, [listaDaAba, filtro, busca, dataInicio, dataFim, hoje, daqui7])
+
+  const totalFiltrado = filtrados.reduce((s, i) => s + i.valor, 0)
+  const contagemAba = (id) => {
+    const lista = id === "despesa" ? despesas : id === "receita" ? receitas : parcelas
+    return lista.filter((i) => i.statusEfetivo !== "Pago").length
   }
 
-  if (erro) {
-    return <div className="p-6 text-red-400">Erro ao carregar financeiro: {erro}</div>
-  }
+  if (carregando) return <div className="p-6 text-muted-foreground">Carregando financeiro...</div>
+  if (erro) return <div className="p-6 text-red-400">Erro ao carregar financeiro: {erro}</div>
 
   return (
-    <div className="space-y-6 py-1 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div className="lg-canvas space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
-          <p className="lg-eyebrow">Gestão</p>
+          <p className="lg-eyebrow">Finanças</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Financeiro</h1>
-          <p className="text-sm text-muted-foreground">Contas a pagar, contas a receber e fluxo de caixa</p>
+          <p className="mt-1 text-sm text-muted-foreground">O que tem pra pagar, o que tem pra receber e o que já foi.</p>
         </div>
-        {podeCriar && <LancamentoFormDialog onCriar={handleCriar} />}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard icon={ArrowDownCircle} label="Total a pagar" valor={formatarMoeda(resumo.totalAPagar)} colorClasses="bg-red-500/10 text-red-400" />
-        <StatCard icon={ArrowUpCircle} label="Total a receber" valor={formatarMoeda(resumo.totalAReceber)} colorClasses="bg-emerald-500/10 text-emerald-400" />
-        <StatCard icon={CircleCheck} label="Pago/recebido" valor={formatarMoeda(resumo.totalPago)} colorClasses="bg-sky-500/10 text-sky-400" />
-        <StatCard icon={Clock} label="Pendente" valor={formatarMoeda(resumo.totalPendente)} colorClasses="bg-amber-500/10 text-amber-400" />
-      </div>
-
-      <Card className="border-border">
-        <CardContent className="flex flex-wrap items-end gap-4 pt-6">
-          <div className="space-y-2">
-            <Label htmlFor="dataInicio">De</Label>
-            <Input id="dataInicio" type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className="w-full sm:w-40" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="dataFim">Até</Label>
-            <Input id="dataFim" type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} className="w-full sm:w-40" />
-          </div>
-          <div className="space-y-2">
-            <Label>Status</Label>
-            <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-              <SelectTrigger className="w-full sm:w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos</SelectItem>
-                <SelectItem value="Pendente">Pendente</SelectItem>
-                <SelectItem value="Pago">Pago</SelectItem>
-                <SelectItem value="Vencido">Vencido</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {(dataInicio || dataFim || filtroStatus !== "todos") && (
-            <Button variant="ghost" onClick={() => { setDataInicio(""); setDataFim(""); setFiltroStatus("todos") }}>
-              Limpar filtros
+        <div className="flex flex-wrap gap-2">
+          {podeVerCaixa && (
+            <Button variant="outline" className="gap-2" asChild>
+              <Link to="/caixa"><Wallet className="h-4 w-4" />Caixa</Link>
             </Button>
           )}
-        </CardContent>
-      </Card>
+          {podeVerDre && (
+            <Button variant="outline" className="gap-2" asChild>
+              <Link to="/dre"><BarChart3 className="h-4 w-4" />DRE</Link>
+            </Button>
+          )}
+          {podeCriar && <LancamentoFormDialog onCriar={handleCriar} />}
+        </div>
+      </div>
 
-      <Card className="border-border">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ArrowDownCircle className="h-4 w-4 text-red-400" />
-            Contas a pagar
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table className="financeiro-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Descrição</TableHead>
-                <TableHead>Categoria</TableHead>
-                <TableHead>Vencimento</TableHead>
-                <TableHead>Forma de pagamento</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead className="w-24"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {despesasFiltradas.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground">Nenhuma conta a pagar no período/status selecionado.</TableCell>
-                </TableRow>
-              )}
-              {despesasFiltradas.map((l) => (
-                <TableRow key={l.id}>
-                  <TableCell data-label="Descrição" className="font-medium">{l.descricao}</TableCell>
-                  <TableCell data-label="Categoria" className="text-muted-foreground">{l.categoria}</TableCell>
-                  <TableCell data-label="Vencimento">{formatarData(l.dataVencimento)}</TableCell>
-                  <TableCell data-label="Pagamento" className="text-muted-foreground">{l.formaPagamento ?? "—"}</TableCell>
-                  <TableCell data-label="Status"><StatusBadge status={l.statusEfetivo} /></TableCell>
-                  <TableCell data-label="Valor" className="text-right font-medium">{formatarMoeda(l.valor)}</TableCell>
-                  <TableCell data-label="Ações" className="flex justify-end gap-1">
-                    {l.statusEfetivo !== "Pago" && podeCriar && (
-                      <Button size="icon" variant="ghost" title="Marcar como pago" onClick={() => handleMarcarPago(l.id)}>
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      </Button>
-                    )}
-                    {podeExcluir && (
-                      <Button size="icon" variant="ghost" title="Excluir" onClick={() => handleExcluir(l.id)}>
-                        <Trash2 className="h-4 w-4 text-red-400" />
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ArrowUpCircle className="h-4 w-4 text-emerald-400" />
-            Contas a receber — lançamentos manuais
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table className="financeiro-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Descrição</TableHead>
-                <TableHead>Categoria</TableHead>
-                <TableHead>Vencimento</TableHead>
-                <TableHead>Forma de pagamento</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead className="w-24"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {receitasFiltradas.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground">Nenhuma conta a receber manual no período/status selecionado.</TableCell>
-                </TableRow>
-              )}
-              {receitasFiltradas.map((l) => (
-                <TableRow key={l.id}>
-                  <TableCell data-label="Descrição" className="font-medium">{l.descricao}</TableCell>
-                  <TableCell data-label="Categoria" className="text-muted-foreground">{l.categoria}</TableCell>
-                  <TableCell data-label="Vencimento">{formatarData(l.dataVencimento)}</TableCell>
-                  <TableCell data-label="Pagamento" className="text-muted-foreground">{l.formaPagamento ?? "—"}</TableCell>
-                  <TableCell data-label="Status"><StatusBadge status={l.statusEfetivo} /></TableCell>
-                  <TableCell data-label="Valor" className="text-right font-medium">{formatarMoeda(l.valor)}</TableCell>
-                  <TableCell data-label="Ações" className="flex justify-end gap-1">
-                    {l.statusEfetivo !== "Pago" && podeCriar && (
-                      <Button size="icon" variant="ghost" title="Marcar como recebido" onClick={() => handleMarcarPago(l.id)}>
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      </Button>
-                    )}
-                    {podeExcluir && (
-                      <Button size="icon" variant="ghost" title="Excluir" onClick={() => handleExcluir(l.id)}>
-                        <Trash2 className="h-4 w-4 text-red-400" />
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileSignature className="h-4 w-4 text-muted-foreground" />
-            Contas a receber — parcelas de clientes (notas promissórias)
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="mb-3 text-sm text-muted-foreground">
-            Somatório de todas as parcelas vendidas a prazo. Para editar ou marcar parcelas individuais como pagas, use a página{" "}
-            <a href="/notas-promissorias" className="underline">Notas Promissórias</a>.
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="lg-solid rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><AlertTriangle className="h-3.5 w-3.5 text-[var(--destructive)]" />Contas vencidas</p>
+          <p className="mt-1 font-display text-xl font-semibold tabular-nums sm:text-2xl">{formatarMoeda(resumo.vencidoPagar)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">{resumo.qtdVencidoPagar} conta{resumo.qtdVencidoPagar === 1 ? "" : "s"} atrasada{resumo.qtdVencidoPagar === 1 ? "" : "s"}</p>
+        </div>
+        <div className="lg-solid rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><CalendarClock className="h-3.5 w-3.5 text-[var(--stock)]" />Pagar nos próximos 7 dias</p>
+          <p className="mt-1 font-display text-xl font-semibold tabular-nums sm:text-2xl">{formatarMoeda(resumo.semanaPagar)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">total em aberto {formatarMoeda(resumo.aPagar)}</p>
+        </div>
+        <div className="lg-solid rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><ArrowUpCircle className="h-3.5 w-3.5 text-[var(--success)]" />A receber</p>
+          <p className="mt-1 font-display text-xl font-semibold tabular-nums sm:text-2xl">{formatarMoeda(resumo.aReceber)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">{formatarMoeda(resumo.vencidoReceber)} atrasado</p>
+        </div>
+        <div className="lg-solid rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Scale className="h-3.5 w-3.5 text-[var(--signal)]" />Saldo previsto</p>
+          <p className="mt-1 font-display text-xl font-semibold tabular-nums sm:text-2xl" style={{ color: resumo.saldoPrevisto < 0 ? "var(--destructive)" : undefined }}>
+            {formatarMoeda(resumo.saldoPrevisto)}
           </p>
-          <Table className="financeiro-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Descrição</TableHead>
-                <TableHead>Vencimento</TableHead>
-                <TableHead>Forma de pagamento</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {parcelasFiltradas.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">Nenhuma parcela no período/status selecionado.</TableCell>
-                </TableRow>
-              )}
-              {parcelasFiltradas.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell data-label="Descrição" className="font-medium">{p.descricao}</TableCell>
-                  <TableCell data-label="Vencimento">{formatarData(p.dataVencimento)}</TableCell>
-                  <TableCell data-label="Pagamento" className="text-muted-foreground">{p.formaPagamento ?? "—"}</TableCell>
-                  <TableCell data-label="Status"><StatusBadge status={p.statusEfetivo} /></TableCell>
-                  <TableCell data-label="Valor" className="text-right font-medium">{formatarMoeda(p.valor)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+          <p className="mt-1 text-[11px] text-muted-foreground">a receber menos a pagar</p>
+        </div>
+      </section>
+
+      <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1" role="tablist">
+        {ABAS.map((a) => {
+          const Icon = a.icon
+          const n = contagemAba(a.id)
+          return (
+            <button
+              key={a.id}
+              type="button"
+              role="tab"
+              aria-selected={aba === a.id}
+              onClick={() => setAba(a.id)}
+              className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                aba === a.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {a.label}
+              {n > 0 && <span className="rounded-full bg-black/10 px-1.5 text-[11px] tabular-nums dark:bg-white/10">{n}</span>}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="lg-solid flex flex-col gap-3 rounded-2xl px-4 py-3 sm:px-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative w-full lg:max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por descrição ou categoria..."
+              className="h-10 rounded-full border-transparent bg-muted/50 pl-9 shadow-none"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Input type="date" aria-label="De" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className="h-9 w-full sm:w-40" />
+            <span className="text-xs text-muted-foreground">até</span>
+            <Input type="date" aria-label="Até" value={dataFim} onChange={(e) => setDataFim(e.target.value)} className="h-9 w-full sm:w-40" />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {FILTROS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFiltro(f.id)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                filtro === f.id ? "border-transparent bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+          <span className="ml-auto text-xs text-muted-foreground">
+            {filtrados.length} lançamento{filtrados.length === 1 ? "" : "s"} · <strong className="text-foreground">{formatarMoeda(totalFiltrado)}</strong>
+          </span>
+        </div>
+      </div>
+
+      {aba === "parcela" && (
+        <p className="text-sm text-muted-foreground">
+          Parcelas de vendas a prazo. Pra marcar uma parcela como paga, use{" "}
+          <Link to="/notas-promissorias" className="underline">Notas promissórias</Link>.
+        </p>
+      )}
+
+      <div className="lg-glass overflow-hidden rounded-2xl">
+        {filtrados.length === 0 ? (
+          <p className="px-6 py-14 text-center text-sm text-muted-foreground">Nada aqui com esse filtro.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {filtrados.slice(0, limite).map((l) => {
+              const ehParcela = aba === "parcela"
+              const pago = l.statusEfetivo === "Pago"
+              return (
+                <div key={`${aba}-${l.id}`} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate font-medium">{l.descricao}</p>
+                      <StatusBadge status={l.statusEfetivo} tipo={l.tipo ?? "receita"} />
+                      {l.origemTipo && l.origemTipo !== "manual" && (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">automático</span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {pago && l.dataPagamento ? `${l.tipo === "receita" || ehParcela ? "Recebido" : "Pago"} em ${formatarData(l.dataPagamento)}` : `Vence ${formatarData(l.dataVencimento)}`}
+                      {l.categoria ? ` · ${l.categoria}` : ""}
+                      {l.formaPagamento ? ` · ${l.formaPagamento}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 sm:justify-end">
+                    <span className="font-mono text-base font-semibold tabular-nums">{formatarMoeda(l.valor)}</span>
+                    {!ehParcela && (
+                      <div className="flex items-center">
+                        {!pago && podeCriar && (
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title={l.tipo === "receita" ? "Marcar como recebido" : "Marcar como pago"} onClick={() => handleMarcarPago(l.id)}>
+                            <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+                          </Button>
+                        )}
+                        {pago && podeEditar && (
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title="Voltar pra em aberto" onClick={() => handleDesfazer(l.id)}>
+                            <Undo2 className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        )}
+                        {podeEditar && (
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title="Editar" onClick={() => setEditando(l)}>
+                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
+                        )}
+                        {podeExcluir && (
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title="Excluir" onClick={() => handleExcluir(l)}>
+                            <Trash2 className="h-3.5 w-3.5 text-[var(--destructive)]" />
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {filtrados.length > limite && (
+          <div className="border-t border-border p-3 text-center">
+            <Button variant="ghost" size="sm" onClick={() => setLimite((n) => n + POR_PAGINA)}>
+              Mostrar mais ({filtrados.length - limite} restantes)
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <LancamentoFormDialog
+        lancamento={editando}
+        open={!!editando}
+        onOpenChange={(v) => !v && setEditando(null)}
+        onSalvar={handleSalvarEdicao}
+      />
     </div>
   )
 }

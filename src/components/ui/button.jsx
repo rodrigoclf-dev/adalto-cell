@@ -21,7 +21,7 @@ const buttonVariants = cva(
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
         signal:
-          "text-white bg-[linear-gradient(90deg,var(--signal),var(--signal-2))] hover:brightness-110 shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--signal)_55%,transparent)]",
+          "text-white bg-[var(--signal)] hover:brightness-110",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

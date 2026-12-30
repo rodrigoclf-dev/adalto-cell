@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Plus, Search } from "lucide-react"
+import { listarFornecedores, acharFornecedorPorNome } from "@/lib/fornecedores"
 
 export function PurchaseFormDialog({ produtos, onAddCompra }) {
   const [open, setOpen] = useState(false)
@@ -33,6 +34,13 @@ export function PurchaseFormDialog({ produtos, onAddCompra }) {
   const [quantidade, setQuantidade] = useState("")
   const [custoUnitario, setCustoUnitario] = useState("")
   const [dataCompra, setDataCompra] = useState(() => hojeISO())
+  // Fornecedores cadastrados viram sugestão no campo (dá pra digitar outro nome também).
+  const [fornecedores, setFornecedores] = useState([])
+
+  useEffect(() => {
+    if (!open) return
+    listarFornecedores().then(({ data }) => setFornecedores((data ?? []).filter((f) => f.ativo)))
+  }, [open])
 
   function hojeISO() {
     const d = new Date()
@@ -89,6 +97,7 @@ export function PurchaseFormDialog({ produtos, onAddCompra }) {
         produtoNome: produto.nome,
         produtoNovo: null,
         fornecedor: fornecedor.trim(),
+        fornecedorId: acharFornecedorPorNome(fornecedores, fornecedor)?.id ?? null,
         quantidade: quantidadeNum,
         custoUnitario: custoUnitarioNum,
         total: quantidadeNum * custoUnitarioNum,
@@ -110,6 +119,7 @@ export function PurchaseFormDialog({ produtos, onAddCompra }) {
           preco: Number(precoVendaNovo),
         },
         fornecedor: fornecedor.trim(),
+        fornecedorId: acharFornecedorPorNome(fornecedores, fornecedor)?.id ?? null,
         quantidade: quantidadeNum,
         custoUnitario: custoUnitarioNum,
         total: quantidadeNum * custoUnitarioNum,
@@ -245,10 +255,17 @@ export function PurchaseFormDialog({ produtos, onAddCompra }) {
               <Input
                 id="fornecedor"
                 placeholder="Ex: Distribuidora XYZ"
+                list="lista-fornecedores"
+                autoComplete="off"
                 value={fornecedor}
                 onChange={(e) => setFornecedor(e.target.value)}
                 required
               />
+              <datalist id="lista-fornecedores">
+                {fornecedores.map((f) => (
+                  <option key={f.id} value={f.nome} />
+                ))}
+              </datalist>
             </div>
             <div className="space-y-2">
               <Label htmlFor="dataCompra">Data da compra</Label>

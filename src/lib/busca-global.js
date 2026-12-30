@@ -142,7 +142,7 @@ async function buscarOrdensServico(termo, termoLike) {
 function buscarPaginas(termo, papel) {
   const termoNormalizado = termo.toLowerCase()
   return NAV_ITEMS_FLAT.filter(
-    (item) => temPermissao(papel, item.modulo, "ver") && item.title.toLowerCase().includes(termoNormalizado)
+    (item) => temPermissao(papel, item.modulo, "ver") && (!item.papeis || item.papeis.includes(papel)) && item.title.toLowerCase().includes(termoNormalizado)
   )
     .slice(0, LIMITE)
     .map((item) => ({

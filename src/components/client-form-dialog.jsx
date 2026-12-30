@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Plus } from "lucide-react"
+import { listarListasPreco } from "@/lib/precos"
 
 export function ClientFormDialog({
   onAddClient,
@@ -30,6 +31,13 @@ export function ClientFormDialog({
   const [email, setEmail] = useState("")
   const [cidade, setCidade] = useState("")
   const [tipo, setTipo] = useState("cadastrado")
+  const [listaPrecoId, setListaPrecoId] = useState("")
+  const [listas, setListas] = useState([])
+
+  useEffect(() => {
+    if (!dialogOpen) return
+    listarListasPreco().then(({ data }) => setListas(data ?? []))
+  }, [dialogOpen])
 
   const isEditMode = !!clienteEditando
 
@@ -40,6 +48,7 @@ export function ClientFormDialog({
       setEmail(clienteEditando.email)
       setCidade(clienteEditando.cidade)
       setTipo(clienteEditando.tipo ?? "cadastrado")
+      setListaPrecoId(clienteEditando.listaPrecoId ? String(clienteEditando.listaPrecoId) : "")
     } else if (dialogOpen && !clienteEditando) {
       resetForm()
     }
@@ -51,6 +60,7 @@ export function ClientFormDialog({
     setEmail("")
     setCidade("")
     setTipo("cadastrado")
+    setListaPrecoId("")
   }
 
   function handleSubmit(e) {
@@ -66,6 +76,7 @@ export function ClientFormDialog({
         email: email.trim(),
         cidade: cidade.trim(),
         tipo,
+        listaPrecoId: listaPrecoId ? Number(listaPrecoId) : null,
       })
     } else {
       onAddClient({
@@ -75,6 +86,7 @@ export function ClientFormDialog({
         email: email.trim(),
         cidade: cidade.trim(),
         tipo,
+        listaPrecoId: listaPrecoId ? Number(listaPrecoId) : null,
         totalCompras: 0,
       })
     }
@@ -161,6 +173,26 @@ export function ClientFormDialog({
               </Button>
             </div>
           </div>
+
+          {listas.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="cliente-lista">Lista de preço</Label>
+              <select
+                id="cliente-lista"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                value={listaPrecoId}
+                onChange={(e) => setListaPrecoId(e.target.value)}
+              >
+                <option value="">Preço normal</option>
+                {listas.map((l) => (
+                  <option key={l.id} value={String(l.id)}>
+                    {l.nome}{l.ajustePercentual ? ` (${l.ajustePercentual > 0 ? "+" : ""}${l.ajustePercentual}%)` : ""}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">Na venda pra esse cliente, já vem nessa lista.</p>
+            </div>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

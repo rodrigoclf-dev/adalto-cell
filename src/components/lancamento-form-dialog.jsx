@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -20,9 +20,16 @@ import {
 import { Plus, ArrowUpCircle, ArrowDownCircle } from "lucide-react"
 import { CATEGORIAS_FINANCEIRO, FORMAS_PAGAMENTO } from "@/lib/financeiro"
 
-export function LancamentoFormDialog({ onCriar }) {
-  const [open, setOpen] = useState(false)
+// Sem "lancamento": cria (com opção de repetir todo mês).
+// Com "lancamento" + open/onOpenChange: edita esse lançamento (onSalvar).
+export function LancamentoFormDialog({ onCriar, lancamento, open: openControlado, onOpenChange, onSalvar, tipoInicial }) {
+  const [openInterno, setOpenInterno] = useState(false)
+  const controlado = openControlado !== undefined
+  const open = controlado ? openControlado : openInterno
+  const setOpen = (v) => (controlado ? onOpenChange?.(v) : setOpenInterno(v))
+  const editando = !!lancamento
   const [salvando, setSalvando] = useState(false)
+  const [repetir, setRepetir] = useState("1")
 
   const [tipo, setTipo] = useState("despesa") // "despesa" | "receita"
   const [descricao, setDescricao] = useState("")
@@ -32,7 +39,24 @@ export function LancamentoFormDialog({ onCriar }) {
   const [dataVencimento, setDataVencimento] = useState("")
   const [jaPago, setJaPago] = useState(false)
 
+  useEffect(() => {
+    if (!open) return
+    if (lancamento) {
+      setTipo(lancamento.tipo)
+      setDescricao(lancamento.descricao ?? "")
+      setValor(String(lancamento.valor ?? ""))
+      setCategoria(lancamento.categoria ?? CATEGORIAS_FINANCEIRO[0])
+      setFormaPagamento(lancamento.formaPagamento ?? FORMAS_PAGAMENTO[0])
+      setDataVencimento(lancamento.dataVencimento ?? "")
+      setJaPago(lancamento.status === "Pago")
+    } else if (tipoInicial) {
+      setTipo(tipoInicial)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, lancamento?.id])
+
   function resetForm() {
+    setRepetir("1")
     setTipo("despesa")
     setDescricao("")
     setValor("")
@@ -48,7 +72,7 @@ export function LancamentoFormDialog({ onCriar }) {
     if (!descricao || !valorNum || valorNum <= 0 || salvando) return
 
     setSalvando(true)
-    await onCriar({
+    const dados = {
       tipo,
       descricao,
       valor: valorNum,
@@ -56,7 +80,10 @@ export function LancamentoFormDialog({ onCriar }) {
       formaPagamento,
       dataVencimento: dataVencimento || null,
       jaPago,
-    })
+      repeticoes: editando ? 1 : Math.max(1, Number(repetir) || 1),
+    }
+    if (editando) await onSalvar?.(lancamento, dados)
+    else await onCriar(dados)
     setSalvando(false)
     resetForm()
     setOpen(false)
@@ -64,15 +91,17 @@ export function LancamentoFormDialog({ onCriar }) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm() }}>
-      <DialogTrigger asChild>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" />
-          Novo lançamento
-        </Button>
-      </DialogTrigger>
+      {!controlado && (
+        <DialogTrigger asChild>
+          <Button className="gap-2">
+            <Plus className="h-4 w-4" />
+            Novo lançamento
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Novo lançamento financeiro</DialogTitle>
+          <DialogTitle>{editando ? "Editar lançamento" : "Novo lançamento financeiro"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -163,6 +192,28 @@ export function LancamentoFormDialog({ onCriar }) {
             </div>
           </div>
 
+          {!editando && (
+            <div className="space-y-2">
+              <Label>Repetir</Label>
+              <Select value={repetir} onValueChange={setRepetir}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Não repete</SelectItem>
+                  {[2, 3, 6, 12, 24].map((n) => (
+                    <SelectItem key={n} value={String(n)}>Todo mês, {n} vezes</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {Number(repetir) > 1 && (
+                <p className="text-xs text-muted-foreground">
+                  Cria {repetir} lançamentos, um por mês{dataVencimento ? " a partir do vencimento escolhido" : " a partir de hoje"}. Bom pra aluguel, internet, parcelas.
+                </p>
+              )}
+            </div>
+          )}
+
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
@@ -171,6 +222,7 @@ export function LancamentoFormDialog({ onCriar }) {
               className="h-4 w-4 rounded border-border"
             />
             {tipo === "despesa" ? "Já foi pago" : "Já foi recebido"}
+            {Number(repetir) > 1 && !editando ? " (só o primeiro)" : ""}
           </label>
 
           <DialogFooter>

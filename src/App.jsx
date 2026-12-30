@@ -34,6 +34,16 @@ import { FloatingActionsMenu } from "@/components/floating-actions-menu"
 // de permissão de cada módulo.
 const Relatorios = lazy(() => import("@/pages/relatorios").then((modulo) => ({ default: modulo.Relatorios })))
 const Auditoria = lazy(() => import("@/pages/auditoria").then((modulo) => ({ default: modulo.Auditoria })))
+const Precos = lazy(() => import("@/pages/precos").then((modulo) => ({ default: modulo.Precos })))
+const Caixa = lazy(() => import("@/pages/caixa").then((modulo) => ({ default: modulo.Caixa })))
+const Dre = lazy(() => import("@/pages/dre").then((modulo) => ({ default: modulo.Dre })))
+const Fornecedores = lazy(() => import("@/pages/fornecedores").then((modulo) => ({ default: modulo.Fornecedores })))
+const Reposicao = lazy(() => import("@/pages/reposicao").then((modulo) => ({ default: modulo.Reposicao })))
+const Inventario = lazy(() => import("@/pages/inventario").then((modulo) => ({ default: modulo.Inventario })))
+const Etiquetas = lazy(() => import("@/pages/etiquetas").then((modulo) => ({ default: modulo.Etiquetas })))
+const DadosFiscais = lazy(() => import("@/pages/dados-fiscais").then((modulo) => ({ default: modulo.DadosFiscais })))
+const Orcamentos = lazy(() => import("@/pages/orcamentos").then((modulo) => ({ default: modulo.Orcamentos })))
+const Comissoes = lazy(() => import("@/pages/comissoes").then((modulo) => ({ default: modulo.Comissoes })))
 const Maquininha = lazy(() => import("@/pages/maquininha").then((modulo) => ({ default: modulo.Maquininha })))
 const PlataformaAdmin = lazy(() => import("@/pages/plataforma-admin").then((modulo) => ({ default: modulo.PlataformaAdmin })))
 const AcompanharOS = lazy(() => import("@/pages/acompanhar-os").then((modulo) => ({ default: modulo.AcompanharOS })))
@@ -199,6 +209,86 @@ function App() {
                         </RequerPermissao>
                       }
                       />  
+                      <Route
+                        path="/precos"
+                        element={
+                          <RequerPermissao modulo={MODULOS.PRODUTOS}>
+                            <Precos />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/caixa"
+                        element={
+                          <RequerPermissao modulo={MODULOS.VENDAS}>
+                            <Caixa />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/dre"
+                        element={
+                          <RequerPermissao modulo={MODULOS.RELATORIOS}>
+                            <Dre />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/fornecedores"
+                        element={
+                          <RequerPermissao modulo={MODULOS.COMPRAS}>
+                            <Fornecedores />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/reposicao"
+                        element={
+                          <RequerPermissao modulo={MODULOS.ESTOQUE}>
+                            <Reposicao />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/inventario"
+                        element={
+                          <RequerPermissao modulo={MODULOS.ESTOQUE}>
+                            <Inventario />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/dados-fiscais"
+                        element={
+                          <RequerPermissao modulo={MODULOS.PRODUTOS}>
+                            <DadosFiscais />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/etiquetas"
+                        element={
+                          <RequerPermissao modulo={MODULOS.PRODUTOS}>
+                            <Etiquetas />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/orcamentos"
+                        element={
+                          <RequerPermissao modulo={MODULOS.VENDAS}>
+                            <Orcamentos />
+                          </RequerPermissao>
+                        }
+                      />
+                      <Route
+                        path="/comissoes"
+                        element={
+                          <RequerPermissao modulo={MODULOS.VENDAS}>
+                            <Comissoes />
+                          </RequerPermissao>
+                        }
+                      />
                       <Route
                         path="/notas-promissorias"
                         element={
